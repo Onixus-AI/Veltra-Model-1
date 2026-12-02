@@ -20,8 +20,9 @@ export async function POST(request:Request){
    client_id:cloudflareClient().id,
    redirect_uri:new URL('/api/cloudflare/callback',request.url).toString(),
    response_type:'code',
-   // offline_access is what makes the grant refreshable.
-   scope:`${cloudflareScopes()} offline_access`,
+   // offline_access is what makes the grant refreshable; WORKSPACE_CLOUDFLARE_SCOPES replaces
+   // the whole string, so a scope Cloudflare rejects is a config fix rather than a code change.
+   scope:cloudflareScopes(),
    state,code_challenge:challenge,code_challenge_method:'S256',
   }).toString();
   return Response.json({url:url.toString()},{headers:{'Set-Cookie':

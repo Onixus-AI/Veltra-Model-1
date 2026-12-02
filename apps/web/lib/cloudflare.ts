@@ -8,7 +8,7 @@ export const CLOUDFLARE_API='https://api.cloudflare.com/client/v4';
 // Cloudflare's scope ids are dot-delimited and come from its live /oauth/scopes catalogue.
 // zone.read lists the client's domains; dns.write is needed to read AND write records, because
 // a dns.read-only grant cannot list a zone's DNS records. Override if Cloudflare renames them.
-export const CLOUDFLARE_SCOPES='zone.read dns.write';
+export const CLOUDFLARE_SCOPES='zone.read dns.write offline_access';
 export const cloudflareScopes=()=>(process.env.WORKSPACE_CLOUDFLARE_SCOPES??'').trim()||CLOUDFLARE_SCOPES;
 export const cloudflareClient=()=>({id:process.env.WORKSPACE_CLOUDFLARE_CLIENT_ID??'',secret:process.env.WORKSPACE_CLOUDFLARE_CLIENT_SECRET??''});
 export const cloudflareConfigured=()=>{const c=cloudflareClient();return Boolean(c.id&&c.secret);};

@@ -60,9 +60,10 @@ test('a TXT record is never proxied, even when asked for',()=>{
 
 test('the default scopes are the two Cloudflare needs, and can be overridden',()=>{
  delete process.env.WORKSPACE_CLOUDFLARE_SCOPES;
+ assert.equal(cloudflareScopes(),'zone.read dns.write offline_access');
+ assert.equal(CLOUDFLARE_SCOPES,'zone.read dns.write offline_access','offline_access makes the grant refreshable');
+ // The override replaces the whole string, so a scope Cloudflare rejects can be dropped in config.
+ process.env.WORKSPACE_CLOUDFLARE_SCOPES='zone.read dns.write';
  assert.equal(cloudflareScopes(),'zone.read dns.write');
- assert.equal(CLOUDFLARE_SCOPES,'zone.read dns.write');
- process.env.WORKSPACE_CLOUDFLARE_SCOPES='zone.read dns.write ssl.write';
- assert.equal(cloudflareScopes(),'zone.read dns.write ssl.write');
  delete process.env.WORKSPACE_CLOUDFLARE_SCOPES;
 });
