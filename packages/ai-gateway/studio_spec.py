@@ -43,6 +43,8 @@ def validate_spec(spec: Any) -> list[str]:
     for field in ("name", "description", "goal"):
         if not _text_ok(business.get(field)):
             problems.append(f"business.{field} is missing.")
+    if business.get("logo_url") not in (None, "") and not str(business.get("logo_url")).startswith("https://"):
+        problems.append("business.logo_url must be an https address.")
     if not (_text_ok(business.get("email")) or _text_ok(business.get("phone"))):
         problems.append("business needs an email or phone so customers can reach it.")
 

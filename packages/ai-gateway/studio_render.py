@@ -73,6 +73,9 @@ def render_site(spec: dict) -> dict[str, str]:
         '{"@context":"https://schema.org","@type":"LocalBusiness","name":' + _json(business["name"])
         + ',"description":' + _json(business["description"]) + ',"url":' + _json(base) + "}"
     )
+    logo = ""
+    if business.get("logo_url"):
+        logo = f'<img src="{escape(business["logo_url"], quote=True)}" alt="{escape(business["name"], quote=True)} logo" height="44">'
     files: dict[str, str] = {"styles.css": vars_css + CSS}
     for slug in REQUIRED_PAGES:
         page = pages[slug]
@@ -88,7 +91,7 @@ def render_site(spec: dict) -> dict[str, str]:
             f"<meta property=\"og:description\" content=\"{escape(page['description'], quote=True)}\">"
             "<link rel=\"stylesheet\" href=\"/styles.css\">"
             f"<script type=\"application/ld+json\">{schema}</script></head>"
-            f"<body><header><strong>{escape(business['name'])}</strong><nav>{nav}</nav></header>"
+            f"<body><header>{logo}<strong>{escape(business['name'])}</strong><nav>{nav}</nav></header>"
             f"<main>{body}</main><footer><p>{escape(business['name'])}</p></footer></body></html>"
         )
     files["404.html"] = (

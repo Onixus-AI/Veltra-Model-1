@@ -22,6 +22,7 @@ from pydantic import BaseModel, Field
 from starlette.responses import Response, StreamingResponse
 from agent_runs import create_router as agent_router, run_worker
 from studio import create_router as studio_router
+from studio_assets import store_public_asset
 from model_routing import request_groups, image_provider, POLICY
 from background import FreeQuota, ResponseCache, run_groups
 import voice
@@ -741,7 +742,31 @@ async def studio_complete_chat(credentials, messages):
     return response["choices"][0]["message"]["content"]
 
 
-app.include_router(studio_router(get_authenticated_principal, bearer_scheme, supabase_request, studio_complete_chat))
+async def studio_generate_image(credentials, prompt):
+    """Studio images use the same image endpoint, so credits are reserved and settled the same way."""
+    result = await generate_image(ImageGenerationRequest(prompt=prompt), credentials)
+    return result["image"]
+
+
+async def studio_store_asset(path, data, content_type):
+    async with httpx.AsyncClient(timeout=30) as client:
+        return await store_public_asset(client, os.environ["SUPABASE_URL"],
+                                        os.environ["SUPABASE_SERVICE_ROLE_KEY"], path, data, content_type)
+
+
+async def studio_fetch_page(url):
+    """Read one public page without following redirects; crawl_site validates every hop itself."""
+    async with httpx.AsyncClient(timeout=10, follow_redirects=False,
+                                 headers={"User-Agent": "OnixusStudio/1.0"}) as client:
+        response = await client.get(url)
+    if response.status_code in (301, 302, 303, 307, 308):
+        return response.status_code, response.headers.get("location", "")
+    return response.status_code, response.content[:1_000_000].decode("utf-8", errors="replace")
+
+
+app.include_router(studio_router(get_authenticated_principal, bearer_scheme, supabase_request, studio_complete_chat,
+                                 generate_image=studio_generate_image, store_asset=studio_store_asset,
+                                 fetch_page=studio_fetch_page))
 
 # Mail uses its existing account capability; no client provider keys or expiring sessions.
 from mail_billing import create_router as mail_billing_router

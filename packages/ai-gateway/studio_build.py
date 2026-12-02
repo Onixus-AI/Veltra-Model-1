@@ -138,7 +138,9 @@ def build_messages(intake: dict[str, Any]) -> list[dict[str, str]]:
         SPEC_CONTRACT
         + f"\nVisual direction for this look: {LOOK_GUIDE[intake['look']]}."
         + f"\nTone of voice: {intake['tone']}. Goal of the site: {intake['goal']}."
-        + "\nIf the intake includes a current website, use only the facts it provides and do not copy its wording."
+        + "\nIf the intake includes current_site_facts, use only those facts and never copy the old wording."
+        + "\nFor a hero or section that should show a picture, add image_prompt (a photo description with no text in it)"
+        + " and image_alt (a short, specific description of the picture). Leave both out when no picture is needed."
     )
     return [
         {"role": "system", "content": system},
@@ -163,8 +165,12 @@ def parse_spec(text: str) -> dict[str, Any]:
 Complete = Callable[[list[dict[str, str]]], Awaitable[str]]
 
 
-async def build_site(intake: dict[str, Any], complete: Complete, max_attempts: int = MAX_ATTEMPTS):
-    """Generate, check, and repair until the site is complete or the attempts run out."""
+async def build_site(intake: dict[str, Any], complete: Complete, max_attempts: int = MAX_ATTEMPTS,
+                     fill: Callable[[dict[str, Any]], Awaitable[dict[str, Any]]] | None = None):
+    """Generate, check, and repair until the site is complete or the attempts run out.
+
+    `fill` runs once the spec is accepted: it generates and stores the images, then the spec is checked again.
+    """
     messages = build_messages(intake)
     problems: list[str] = []
     for attempt in range(1, max_attempts + 1):
@@ -175,6 +181,11 @@ async def build_site(intake: dict[str, Any], complete: Complete, max_attempts: i
         except ValueError as error:
             problems = [str(error)]
         if not problems:
+            if fill is not None:
+                spec = await fill(spec)
+                late = validate_spec(spec)
+                if late:
+                    raise BuildFailed(late)
             return spec, render_site(spec), attempt
         messages = [
             *messages,
