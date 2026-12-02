@@ -6,6 +6,7 @@ import {useEffect,useState} from 'react';
 import {ArrowUpRight,Mail,RefreshCw,CalendarDays,FolderOpen,Palette} from 'lucide-react';
 import {mailHealthSummary,type MailHealth} from '@/lib/mail-health';
 import BusinessSummary from '@/components/business-summary';
+import OnyxStudioButton from '@/components/onyx-studio-button';
 import {gatewayAuthorizationHeaders} from '@/lib/client-session';
 import './workspace.css';
 import {pathwayHref} from '@/lib/workspace-pathways';
@@ -42,6 +43,7 @@ export default function WorkspaceHome(){
  useEffect(()=>{if(workspace)rememberBusiness(workspace);},[workspace]);
  return <main className="suite-home overview-home ox-page">
     <section className="suite-intro ox-page-intro"><div><p className="ox-label">{activeSpace?.name??'Your business'}</p><h1>Overview</h1></div><label className="suite-business">Working in<select aria-label="Business workspace" disabled={loading||!spaces.length} value={workspace} onChange={event=>changeWorkspace(event.target.value)}><option value="">{loading?'Loading businesses…':'Choose a business'}</option>{spaces.map(space=><option key={space.id} value={space.id}>{space.name}</option>)}</select><small>{activeSpace?'Your overview follows this business.':'Choose a business to see its activity.'}</small></label></section>
+  <div className="pt-2"><OnyxStudioButton/></div>
   <nav aria-label="Client pathways" className="workspace-pathway-tabs"><Link href={pathwayHref('build',workspace)}>Build your foundation</Link><Link href={pathwayHref('growth',workspace)}>Grow your business</Link></nav>
   {workspace?<BusinessSummary key={workspace} workspace={workspace}/>:!error&&<section className="suite-empty"><h2>{loading?'Loading your business…':'Choose a business to see its overview.'}</h2><p>{error||'Your customers, pipeline, meetings and priorities will appear here.'}</p><a href={toolHref('crm')}>Open CRM</a></section>}
   {error&&<div className="suite-error" role="alert"><div><h2>Business overview unavailable</h2><p>{error}</p><Link href={toolHref('connections')}>Check Connections</Link> · <Link href={toolHref('chat')}>Open Onyx</Link></div><button type="button" disabled={loading} onClick={()=>setRefresh(n=>n+1)}><RefreshCw size={14}/>Try again</button></div>}
