@@ -21,6 +21,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 from starlette.responses import Response, StreamingResponse
 from agent_runs import create_router as agent_router, run_worker
+from studio import create_router as studio_router
 from model_routing import request_groups, image_provider, POLICY
 from background import FreeQuota, ResponseCache, run_groups
 import voice
@@ -731,6 +732,7 @@ async def create_transcription(
 
 # Existing authentication and database helpers remain authoritative for task access.
 app.include_router(agent_router(get_authenticated_principal, bearer_scheme, supabase_request))
+app.include_router(studio_router(get_authenticated_principal, bearer_scheme, supabase_request))
 
 # Mail uses its existing account capability; no client provider keys or expiring sessions.
 from mail_billing import create_router as mail_billing_router
