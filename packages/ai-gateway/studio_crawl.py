@@ -15,8 +15,11 @@ EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 PHONE = re.compile(r"\(?\b\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b")
 
 
-def assert_public_https(url: str, resolve: Callable[[str], list[str]] = None) -> None:
-    """Refuse anything that is not https to a public address (blocks localhost and private networks)."""
+def assert_public_https(url: str, resolve: Callable[[str], list[str]] = None) -> list[str]:
+    """Refuse anything that is not https to a public address (blocks localhost and private networks).
+
+    Returns the validated addresses so the fetch can connect to exactly these, not re-resolve the name.
+    """
     parsed = urlparse(url)
     if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
         raise ValueError("Use a public https address for the current website.")
@@ -32,6 +35,7 @@ def assert_public_https(url: str, resolve: Callable[[str], list[str]] = None) ->
     for address in addresses:
         if not ipaddress.ip_address(address).is_global:
             raise ValueError("Use a public https address for the current website.")
+    return list(addresses)
 
 
 class _Extract(HTMLParser):
@@ -87,8 +91,8 @@ async def crawl_site(url: str, fetch: Callable[[str], Awaitable[tuple[str, str]]
     """Return facts from a public page: title, description, headings, paragraphs, images, contact details."""
     current = url
     for _ in range(MAX_REDIRECTS + 1):
-        assert_public_https(current, resolve)
-        status, body = await fetch(current)
+        addresses = assert_public_https(current, resolve)
+        status, body = await fetch(current, addresses)
         if status in (301, 302, 303, 307, 308):
             current = urljoin(current, body)
             continue

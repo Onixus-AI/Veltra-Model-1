@@ -12,6 +12,7 @@ from typing import Any, Literal
 from uuid import UUID, uuid4
 
 import httpx
+from urllib.parse import urlparse
 import litellm
 import yaml
 from dotenv import load_dotenv
@@ -754,11 +755,20 @@ async def studio_store_asset(path, data, content_type):
                                         os.environ["SUPABASE_SERVICE_ROLE_KEY"], path, data, content_type)
 
 
-async def studio_fetch_page(url):
-    """Read one public page without following redirects; crawl_site validates every hop itself."""
+async def studio_fetch_page(url, addresses):
+    """Fetch one page by connecting to the address crawl_site already validated.
+
+    The name is sent as the Host header and TLS server name, so the certificate is still checked
+    for the real host, and a DNS change between the check and the fetch cannot redirect the request.
+    Redirects are not followed here; crawl_site validates each hop itself.
+    """
+    parsed = urlparse(url)
+    ip = addresses[0]
+    host_for_url = f"[{ip}]" if ":" in ip else ip
+    target = f"https://{host_for_url}{parsed.path or '/'}" + (f"?{parsed.query}" if parsed.query else "")
     async with httpx.AsyncClient(timeout=10, follow_redirects=False,
-                                 headers={"User-Agent": "OnixusStudio/1.0"}) as client:
-        response = await client.get(url)
+                                 headers={"User-Agent": "OnixusStudio/1.0", "Host": parsed.hostname}) as client:
+        response = await client.get(target, extensions={"sni_hostname": parsed.hostname})
     if response.status_code in (301, 302, 303, 307, 308):
         return response.status_code, response.headers.get("location", "")
     return response.status_code, response.content[:1_000_000].decode("utf-8", errors="replace")

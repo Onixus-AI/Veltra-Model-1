@@ -83,7 +83,7 @@ class BuildWiringTests(unittest.TestCase):
         self.assertEqual(prompts, ["barber chair in warm light"])
 
     def test_build_reads_the_current_site_and_sends_its_facts_to_the_model(self):
-        async def fetch(url):
+        async def fetch(url, addresses=None):
             return 200, OLD_SITE
 
         brief = {**intake(), "existing_site_url": "https://pinestreetbarber.com"}
@@ -95,7 +95,7 @@ class BuildWiringTests(unittest.TestCase):
         self.assertIn("We cut hair with care.", messages_seen[0])
 
     def test_unreadable_current_site_is_a_clear_error_before_any_model_call(self):
-        async def fetch(url):
+        async def fetch(url, addresses=None):
             return 404, ""
 
         brief = {**intake(), "existing_site_url": "https://pinestreetbarber.com"}
@@ -106,7 +106,7 @@ class BuildWiringTests(unittest.TestCase):
         self.assertEqual(messages_seen, [])
 
     def test_private_current_site_is_refused(self):
-        async def fetch(url):
+        async def fetch(url, addresses=None):
             raise AssertionError("must not fetch a private address")
 
         brief = {**intake(), "existing_site_url": "https://intranet.local/site"}

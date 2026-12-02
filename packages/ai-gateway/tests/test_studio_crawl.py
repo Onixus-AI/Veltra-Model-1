@@ -37,7 +37,7 @@ class CrawlTests(unittest.IsolatedAsyncioTestCase):
     <img src="/img/shop.jpg"><img src="http://insecure.example/x.jpg"></body></html>"""
 
     async def test_extracts_facts_and_drops_scripts(self):
-        async def fetch(url):
+        async def fetch(url, addresses=None):
             return 200, self.PAGE
 
         facts = await crawl_site("https://pinestreetbarber.com", fetch, PUBLIC)
@@ -51,7 +51,7 @@ class CrawlTests(unittest.IsolatedAsyncioTestCase):
     async def test_follows_a_safe_redirect(self):
         calls = []
 
-        async def fetch(url):
+        async def fetch(url, addresses=None):
             calls.append(url)
             if url.endswith("/old"):
                 return 301, "https://pinestreetbarber.com/new"
@@ -62,21 +62,21 @@ class CrawlTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(facts["source"], "https://pinestreetbarber.com/new")
 
     async def test_redirect_to_private_address_is_blocked(self):
-        async def fetch(url):
+        async def fetch(url, addresses=None):
             return 302, "https://intranet.local/admin"
 
         with self.assertRaises(ValueError):
             await crawl_site("https://pinestreetbarber.com", fetch, PUBLIC)
 
     async def test_redirect_loop_stops(self):
-        async def fetch(url):
+        async def fetch(url, addresses=None):
             return 301, url + "x"
 
         with self.assertRaises(ValueError):
             await crawl_site("https://pinestreetbarber.com", fetch, PUBLIC)
 
     async def test_non_200_is_refused(self):
-        async def fetch(url):
+        async def fetch(url, addresses=None):
             return 404, ""
 
         with self.assertRaises(ValueError):
@@ -85,3 +85,15 @@ class CrawlTests(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PinnedAddressTests(unittest.IsolatedAsyncioTestCase):
+    async def test_fetch_receives_the_validated_addresses(self):
+        seen = []
+
+        async def fetch(url, addresses=None):
+            seen.append(addresses)
+            return 200, "<title>Pinned</title>"
+
+        await crawl_site("https://pinestreetbarber.com", fetch, lambda host: ["93.184.216.34"])
+        self.assertEqual(seen, [["93.184.216.34"]])
