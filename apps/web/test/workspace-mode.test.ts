@@ -10,9 +10,3 @@ test('catalog keys stay stable while customers see Onixus product names',()=>{as
 
 test("Personal mode is available without changing private data scopes",()=>{assert.equal(workspaceMode("personal"),"personal");});
 
-test('Website Builder stays available in every connector mode',async()=>{
- const {connectorSections}=await import('../lib/connector-catalog');
- const section=connectorSections.find(s=>s.id==='websites');
- assert.ok(section?.tools.some(t=>t.name==='Website Builder'&&t.kind==='workspace'));
- for(const mode of ['personal','creator','dev','business'] as const){assert.equal(connectorSectionInMode('websites',mode),true);assert.equal(connectorToolInMode('Website Builder',mode),true);}
-});

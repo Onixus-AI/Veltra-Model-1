@@ -49,7 +49,6 @@ const icons = {
   design: Shirt,
   bee: Sparkles,
   files: FolderOpen,
-  websites: Globe,
   build: Code2,
   code: Code2,
   brand: Palette,

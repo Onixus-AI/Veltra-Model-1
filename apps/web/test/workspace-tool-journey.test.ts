@@ -25,7 +25,7 @@ test('Overview keeps selected business on every tool and connection link, includ
  const host=document.body.appendChild(document.createElement('div')),root=createRoot(host);t.after(()=>{act(()=>root.unmount());host.remove();});
  await act(async()=>root.render(createElement(Overview)));
  const check=(business:string)=>{
-  const links=host.querySelectorAll('.suite-product');assert.equal(links.length,8);
+  const links=host.querySelectorAll('.suite-product');assert.equal(links.length,7);
   for(const link of links){const url=new URL((link as HTMLAnchorElement).href);assert.equal(url.searchParams.get('workspace'),business,link.textContent??'tool');}
   const connections=host.querySelector('footer a') as HTMLAnchorElement;assert.equal(new URL(connections.href).searchParams.get('workspace'),business);
   const crm=Array.from(links).find(link=>link.querySelector('h2')?.textContent==='CRM') as HTMLAnchorElement;

@@ -2,8 +2,7 @@ import {workspaceTools,workspaceHref,type WorkspaceToolId} from './workspace-nav
 export type ClientPathway='build'|'growth';
 export const clientPathways={
  build:{title:'Build your business foundation',description:'Set up a place for customers to find you, contact you and become customers.',steps:[
-  {title:'Create your business website',description:'Explain your services and give customers a clear way to contact you.',tool:'websites'},
-  {title:'Organize your brand',description:'Keep your logo, images and business information together.',tool:'brand'},
+   {title:'Organize your brand',description:'Keep your logo, images and business information together.',tool:'brand'},
   {title:'Set up customer intake',description:'Use CRM to record inquiries and assign the next follow-up.',tool:'crm'},
   {title:'Connect your tools',description:'Connect the email and business services you plan to use.',tool:'connections'},
  ]},
