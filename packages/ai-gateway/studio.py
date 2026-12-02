@@ -6,10 +6,11 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Security
 
-from studio_core import studio_entitled, validate_brief
+from studio_build import BuildFailed, build_site, validate_intake
+from studio_core import studio_entitled
 
 
-def create_router(get_principal, bearer, supabase_request):
+def create_router(get_principal, bearer, supabase_request, complete_chat):
     router = APIRouter(prefix="/v1/studio", tags=["studio"])
 
     async def require_studio(credentials) -> dict[str, Any]:
@@ -34,7 +35,7 @@ def create_router(get_principal, bearer, supabase_request):
     async def create_project(body: dict[str, Any], credentials=Security(bearer)):
         value = await require_studio(credentials)
         try:
-            brief = validate_brief(body)
+            brief = validate_intake(body)
         except ValueError as error:
             raise HTTPException(422, str(error)) from error
         rows = rows_of(await supabase_request(
@@ -44,7 +45,7 @@ def create_router(get_principal, bearer, supabase_request):
             payload={
                 "organization_id": value["organization_id"],
                 "user_id": value["user_id"],
-                "name": brief["name"],
+                "name": brief["business_name"],
                 "brief": brief,
                 "status": "draft",
             },
@@ -52,6 +53,42 @@ def create_router(get_principal, bearer, supabase_request):
         if not rows:
             raise HTTPException(503, "The website studio could not save this project.")
         return rows[0]
+
+    @router.post("/projects/{project_id}/build")
+    async def build_project(project_id: str, credentials=Security(bearer)):
+        value = await require_studio(credentials)
+        rows = rows_of(await supabase_request(
+            "studio_projects",
+            params={"id": f"eq.{project_id}", "organization_id": f"eq.{value['organization_id']}", "select": "*", "limit": "1"},
+        ))
+        if not rows:
+            raise HTTPException(404, "Project not found.")
+        project = rows[0]
+        if project.get("status") == "building":
+            raise HTTPException(409, "This site is already being built.")
+        try:
+            intake = validate_intake(project.get("brief"))
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
+
+        async def complete(messages):
+            return await complete_chat(credentials, messages)
+
+        await supabase_request("studio_projects", method="PATCH", params={"id": f"eq.{project_id}"},
+                               payload={"status": "building"})
+        try:
+            spec, files, attempts = await build_site(intake, complete)
+        except BuildFailed as failed:
+            await supabase_request("studio_projects", method="PATCH", params={"id": f"eq.{project_id}"},
+                                   payload={"status": "draft"})
+            raise HTTPException(422, "The site is not complete yet: " + " ".join(failed.problems)) from failed
+        except Exception:
+            await supabase_request("studio_projects", method="PATCH", params={"id": f"eq.{project_id}"},
+                                   payload={"status": "draft"})
+            raise
+        await supabase_request("studio_projects", method="PATCH", params={"id": f"eq.{project_id}"},
+                               payload={"status": "ready", "spec": spec})
+        return {"status": "ready", "attempts": attempts, "pages": sorted(f for f in files if f.endswith(".html"))}
 
     @router.get("/projects")
     async def list_projects(credentials=Security(bearer)):

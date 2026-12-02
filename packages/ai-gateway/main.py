@@ -732,7 +732,16 @@ async def create_transcription(
 
 # Existing authentication and database helpers remain authoritative for task access.
 app.include_router(agent_router(get_authenticated_principal, bearer_scheme, supabase_request))
-app.include_router(studio_router(get_authenticated_principal, bearer_scheme, supabase_request))
+async def studio_complete_chat(credentials, messages):
+    """Studio model calls go through the same chat endpoint, so credits are checked and billed normally."""
+    response = await create_chat_completion(
+        ChatCompletionRequest(model="veltra-logic", messages=messages, temperature=0.2, max_tokens=12000),
+        credentials,
+    )
+    return response["choices"][0]["message"]["content"]
+
+
+app.include_router(studio_router(get_authenticated_principal, bearer_scheme, supabase_request, studio_complete_chat))
 
 # Mail uses its existing account capability; no client provider keys or expiring sessions.
 from mail_billing import create_router as mail_billing_router

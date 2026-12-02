@@ -5,9 +5,14 @@ from fastapi.security import HTTPBearer
 from fastapi.testclient import TestClient
 
 from studio import create_router
+from tests.test_studio_build import intake
 
 ORG = "11111111-1111-1111-1111-111111111111"
 USER = "22222222-2222-2222-2222-222222222222"
+
+
+async def no_chat(credentials, messages):
+    raise AssertionError("not used")
 
 
 def build_app(plan_name, rows=None):
@@ -25,15 +30,11 @@ def build_app(plan_name, rows=None):
         return rows if rows is not None else []
 
     app = FastAPI()
-    app.include_router(create_router(principal, HTTPBearer(auto_error=False), supabase))
+    app.include_router(create_router(principal, HTTPBearer(auto_error=False), supabase, no_chat))
     return TestClient(app), calls
 
 
-VALID = {
-    "name": "Pine Street Barber",
-    "description": "Classic cuts and beard trims for men in downtown Boynton Beach.",
-    "goal": "bookings",
-}
+VALID = intake()
 
 
 class StudioRouteTests(unittest.TestCase):
