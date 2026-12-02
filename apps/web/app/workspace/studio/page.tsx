@@ -1,11 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import OnyxStudioButton from "@/components/onyx-studio-button";
 import { browserSupabase } from "@/lib/supabase";
 
 type Service = { name: string; description: string };
 type Project = { id: string; name: string };
+type Zone = { id: string; name: string };
+type CloudflareState = { configured: boolean; connected: boolean; selection?: { id?: string; name?: string } };
+
+// Where a domain points depends on the client's host; Vercel is the common one, so it is the default.
+const DEFAULT_TARGET = "cname.vercel-dns.com";
 
 const GOALS = [
   { value: "bookings", label: "Bookings" },
@@ -17,10 +22,10 @@ const LOOKS = ["clean", "bold", "editorial", "warm"];
 const TONES = ["warm", "premium", "direct", "playful", "editorial"];
 const EMPTY_SERVICE: Service = { name: "", description: "" };
 
-async function call(path: string, init?: RequestInit) {
+async function callPath(path: string, init?: RequestInit) {
   const session = await browserSupabase()?.auth.getSession();
   const token = session?.data.session?.access_token;
-  const response = await fetch(`/api/studio/${path}`, {
+  const response = await fetch(path, {
     ...init,
     headers: {
       "Content-Type": "application/json",
@@ -29,9 +34,15 @@ async function call(path: string, init?: RequestInit) {
     },
   });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(typeof body.detail === "string" ? body.detail : "Something went wrong. Try again.");
+  if (!response.ok) {
+    const detail = typeof body.detail === "string" ? body.detail : typeof body.error === "string" ? body.error : null;
+    throw new Error(detail ?? "Something went wrong. Try again.");
+  }
   return body;
 }
+
+const call = (path: string, init?: RequestInit) => callPath(`/api/studio/${path}`, init);
+const cf = (path: string, init?: RequestInit) => callPath(`/api/cloudflare${path}`, init);
 
 function readFile(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -54,6 +65,14 @@ export default function StudioPage() {
   const [built, setBuilt] = useState<string[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [domain, setDomain] = useState<CloudflareState | null>(null);
+  const [zones, setZones] = useState<Zone[] | null>(null);
+  const [target, setTarget] = useState(DEFAULT_TARGET);
+  const [pointed, setPointed] = useState<string | null>(null);
+
+  useEffect(() => {
+    cf("").then(setDomain).catch(() => setDomain(null));
+  }, []);
 
   const set = (key: keyof typeof form) => (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setForm({ ...form, [key]: event.target.value });
@@ -105,6 +124,41 @@ export default function StudioPage() {
     return run("Building your site", async () => {
       const result = await call(`projects/${project.id}/build`, { method: "POST" });
       setBuilt(result.pages);
+    });
+  }
+
+  function connectDomain() {
+    return run("Opening Cloudflare", async () => {
+      const { url } = await cf("/start", { method: "POST" });
+      window.location.href = url;
+    });
+  }
+
+  function loadZones() {
+    return run("Loading your domains", async () => setZones((await cf("/zones")).zones));
+  }
+
+  function pickZone(zone: Zone) {
+    return run("Choosing domain", async () => {
+      const { selection } = await cf("/select", { method: "POST", body: JSON.stringify({ id: zone.id }) });
+      setDomain((was) => (was ? { ...was, selection } : was));
+    });
+  }
+
+  function pointDomain() {
+    const zone = domain?.selection?.name;
+    if (!zone) return;
+    return run("Updating DNS", async () => {
+      // The apex and www both point at the host, so the site answers either way.
+      const results = [];
+      for (const name of [zone, `www.${zone}`]) {
+        const body = JSON.stringify({ name, type: "CNAME", content: target.trim() });
+        results.push(await cf("/dns", { method: "POST", body }));
+      }
+      const replaced = results.filter((r) => r.replaced).length;
+      setPointed(`${zone} and www.${zone} now point at ${target.trim()}.`
+        + (replaced ? ` ${replaced} existing record${replaced > 1 ? "s were" : " was"} updated.` : "")
+        + " DNS can take a few minutes to spread.");
     });
   }
 
@@ -204,6 +258,56 @@ export default function StudioPage() {
               <p className="font-medium">Your site is ready with {built.length} pages.</p>
               <ul className="mt-2 list-disc pl-5">{built.map((page) => <li key={page}>{page}</li>)}</ul>
             </div>
+          )}
+        </section>
+      )}
+
+      {built && domain && (
+        <section className="space-y-4">
+          <h2 className="text-lg font-semibold">6. Point your domain at it</h2>
+          {!domain.configured ? (
+            <p className="text-sm text-neutral-600">Onixus still needs to finish setting up Cloudflare.</p>
+          ) : !domain.connected ? (
+            <>
+              <p className="text-sm text-neutral-600">
+                Connect your own Cloudflare account. Onixus never uses its own — your domain stays yours.
+              </p>
+              <button type="button" disabled={!!busy} onClick={connectDomain}
+                className="rounded-lg border px-4 py-2 text-sm disabled:opacity-50">
+                Connect Cloudflare
+              </button>
+            </>
+          ) : !domain.selection?.name ? (
+            <>
+              <button type="button" disabled={!!busy} onClick={loadZones}
+                className="rounded-lg border px-4 py-2 text-sm disabled:opacity-50">
+                {zones ? "Refresh domains" : "Choose my domain"}
+              </button>
+              <ul className="space-y-2">
+                {(zones ?? []).map((zone) => (
+                  <li key={zone.id}>
+                    <button type="button" disabled={!!busy} onClick={() => pickZone(zone)}
+                      className="w-full rounded-lg border px-4 py-2 text-left text-sm disabled:opacity-50">
+                      {zone.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <>
+              <p className="text-sm text-neutral-600">Using <strong>{domain.selection.name}</strong>.</p>
+              <label className={label}>Where your site is hosted</label>
+              <input className={input} value={target} onChange={(e) => setTarget(e.target.value)} />
+              <p className="text-xs text-neutral-500">
+                Vercel uses {DEFAULT_TARGET}. If you host somewhere else, paste the address they gave you.
+              </p>
+              <button type="button" disabled={!!busy} onClick={pointDomain}
+                className="rounded-lg bg-neutral-900 px-5 py-3 text-sm font-medium text-white disabled:opacity-50">
+                {busy ?? `Point ${domain.selection.name} at my site`}
+              </button>
+              {pointed && <p className="text-sm text-green-700">{pointed}</p>}
+            </>
           )}
         </section>
       )}
