@@ -5,7 +5,7 @@
 export type ConnectorState = "checking" | "connected" | "available" | "setup" | "unavailable";
 export type ConnectorGroup = "Email & calendar" | "Files" | "Build & deploy" | "Research" | "Business";
 export type ConnectorId =
-  | "gmail" | "mail" | "calendar" | "drive" | "github" | "vercel" | "supabase" | "n8n"
+  | "gmail" | "mail" | "calendar" | "drive" | "github" | "vercel" | "supabase" | "n8n" | "cloudflare"
   | "firecrawl" | "crm" | "shopify" | "signal" | "bee" | "zee";
 
 export type Connector = {
@@ -27,6 +27,7 @@ export const CONNECTORS: Connector[] = [
   { id: "vercel", name: "Vercel", logo: "Vercel", group: "Build & deploy", description: "See projects and deployments beside your code." },
   { id: "supabase", name: "Supabase", logo: "Supabase", group: "Build & deploy", description: "Keep a database project's details beside Chat." },
   { id: "n8n", name: "n8n", logo: "n8n", group: "Build & deploy", description: "Choose a workflow to run and inspect from Chat." },
+  { id: "cloudflare", name: "Cloudflare", logo: "Cloudflare", group: "Build & deploy", description: "Point your domain at a new site and keep its DNS records." },
   { id: "firecrawl", name: "Firecrawl", logo: "Firecrawl", group: "Research", description: "Web search and page reading for Onyx and CRM research.", kind: "included" },
   { id: "crm", name: "Onixus CRM", logo: "Onixus CRM", group: "Business", description: "Customers, deals, tasks and campaigns beside Chat." },
   { id: "shopify", name: "Shopify", logo: "Shopify", group: "Business", description: "Store catalog and reviewed product edits." },
