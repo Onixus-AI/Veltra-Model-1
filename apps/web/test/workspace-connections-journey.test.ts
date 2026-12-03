@@ -37,7 +37,7 @@ test('Connections lists every connector with its live status and one action, ins
  const card=(name:string)=>Array.from(host.querySelectorAll('.cx-card')).find(c=>c.querySelector('h3')?.textContent===name) as HTMLElement;
  const state=(name:string)=>card(name)?.dataset.state;
 
- assert.equal(host.querySelectorAll('.cx-card').length,14,'every connector is listed');
+ assert.equal(host.querySelectorAll('.cx-card').length,15,'every connector is listed');
  assert.equal(state('Gmail'),'connected');assert.match(card('Gmail').textContent!,/info@onixus\.xyz/);
  assert.equal(state('Onixus Mail'),'connected');assert.match(card('Onixus Mail').textContent!,/Use in Onyx/);
  assert.equal(state('Firecrawl'),'connected');assert.match(card('Firecrawl').textContent!,/Included with Onixus/);
