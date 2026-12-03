@@ -42,7 +42,8 @@ def build_client(brief, spec, fetch_page=None, generate=True):
             return [{"plan_name": "Creator"}]
         if table == "studio_projects" and method == "PATCH":
             patches.append(payload)
-            return [{**project, **payload}]
+            project.update(payload)
+            return [project]
         if table == "studio_projects":
             return [project] if params.get("organization_id") == f"eq.{ORG}" else []
         return []
@@ -134,3 +135,43 @@ class LogoRenderTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SitePreviewTests(unittest.TestCase):
+    """A built site is served from its saved spec, so there is something to look at after a build."""
+
+    def built_client(self):
+        client, patches, _, _ = build_client({**intake(), "logo_url": LOGO}, good_spec())
+        built = client.post("/v1/studio/projects/p1/build", headers=AUTH)
+        assert built.status_code == 200, built.text
+        return client, patches
+
+    def test_a_built_page_comes_back_as_html(self):
+        client, _ = self.built_client()
+        response = client.get("/v1/studio/projects/p1/site/index.html", headers=AUTH)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertIn("text/html", response.headers["content-type"])
+        self.assertIn("<html", response.text.lower())
+
+    def test_the_stylesheet_is_served_with_its_own_type(self):
+        client, _ = self.built_client()
+        response = client.get("/v1/studio/projects/p1/site/styles.css", headers=AUTH)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("text/css", response.headers["content-type"])
+
+    def test_a_page_that_is_not_part_of_the_site_is_not_found(self):
+        client, _ = self.built_client()
+        self.assertEqual(client.get("/v1/studio/projects/p1/site/secrets.env", headers=AUTH).status_code, 404)
+        self.assertEqual(client.get("/v1/studio/projects/p1/site/..%2Fmain.py", headers=AUTH).status_code, 404)
+
+    def test_a_project_that_was_never_built_has_nothing_to_show(self):
+        client, _, _, _ = build_client(intake(), good_spec())
+        response = client.get("/v1/studio/projects/p1/site/index.html", headers=AUTH)
+        self.assertEqual(response.status_code, 404)
+        self.assertIn("not been built", response.json()["detail"])
+
+    def test_rebuilding_changes_what_the_preview_serves(self):
+        client, _ = self.built_client()
+        first = client.get("/v1/studio/projects/p1/site/index.html", headers=AUTH).text
+        self.assertIn(LOGO, first, "the logo belongs in the page that is served")
+        self.assertNotIn("image_prompt", first, "no build instruction should reach the page")

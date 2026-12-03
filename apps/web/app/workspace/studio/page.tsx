@@ -42,6 +42,16 @@ async function callPath(path: string, init?: RequestInit) {
 }
 
 const call = (path: string, init?: RequestInit) => callPath(`/api/studio/${path}`, init);
+
+async function callText(path: string) {
+  const session = await browserSupabase()?.auth.getSession();
+  const token = session?.data.session?.access_token;
+  const response = await fetch(`/api/studio/${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!response.ok) throw new Error("That page could not be loaded.");
+  return response.text();
+}
 const cf = (path: string, init?: RequestInit) => callPath(`/api/cloudflare${path}`, init);
 
 function readFile(file: File): Promise<string> {
@@ -69,6 +79,7 @@ export default function StudioPage() {
   const [zones, setZones] = useState<Zone[] | null>(null);
   const [target, setTarget] = useState(DEFAULT_TARGET);
   const [pointed, setPointed] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ page: string; html: string } | null>(null);
 
   useEffect(() => {
     cf("").then(setDomain).catch(() => setDomain(null));
@@ -116,6 +127,19 @@ export default function StudioPage() {
     return run("Creating logo", async () => {
       const result = await call(`projects/${project.id}/logo/generate`, { method: "POST" });
       setLogoUrl(result.logo_url);
+    });
+  }
+
+  function openPage(page: string) {
+    if (!project) return;
+    return run("Opening", async () => {
+      // The stylesheet is fetched alongside and put inline, because the preview frame has no
+      // session of its own and so cannot load it the way a browser normally would.
+      const [html, css] = await Promise.all([
+        callText(`projects/${project.id}/site/${page}`),
+        callText(`projects/${project.id}/site/styles.css`),
+      ]);
+      setPreview({ page, html: html.replace(/<link rel="stylesheet"[^>]*>/, `<style>${css}</style>`) });
     });
   }
 
@@ -254,9 +278,21 @@ export default function StudioPage() {
             {busy ?? "Build my website"}
           </button>
           {built && (
-            <div className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm">
-              <p className="font-medium">Your site is ready with {built.length} pages.</p>
-              <ul className="mt-2 list-disc pl-5">{built.map((page) => <li key={page}>{page}</li>)}</ul>
+            <div className="space-y-3">
+              <p className="text-sm font-medium text-green-700">Your site is ready — {built.length} pages.</p>
+              <div className="flex flex-wrap gap-2">
+                {built.map((page) => (
+                  <button type="button" key={page} disabled={!!busy} onClick={() => openPage(page)}
+                    className={`rounded-lg border px-3 py-1.5 text-sm disabled:opacity-50 ${
+                      preview?.page === page ? "border-neutral-900 bg-neutral-900 text-white" : ""}`}>
+                    {page.replace(".html", "") || "home"}
+                  </button>
+                ))}
+              </div>
+              {preview && (
+                <iframe title={`Preview of ${preview.page}`} srcDoc={preview.html} sandbox=""
+                  className="h-[600px] w-full rounded-lg border border-neutral-300 bg-white" />
+              )}
             </div>
           )}
         </section>

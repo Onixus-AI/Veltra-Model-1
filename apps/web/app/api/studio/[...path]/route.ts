@@ -5,10 +5,12 @@ export const runtime = "nodejs";
 export const maxDuration = 300;
 
 // Only plain path segments reach the gateway, so this route cannot be pointed at anything else.
-const SAFE_SEGMENT = /^[A-Za-z0-9_-]{1,64}$/;
+// A filename may carry a dot, but ".." never reaches the gateway.
+const SAFE_SEGMENT = /^[A-Za-z0-9_.-]{1,64}$/;
+const isSafe = (segment: string) => SAFE_SEGMENT.test(segment) && !segment.includes("..");
 
 async function forward(request: NextRequest, path: string[]) {
-  if (path.length === 0 || !path.every((segment) => SAFE_SEGMENT.test(segment))) {
+  if (path.length === 0 || !path.every(isSafe)) {
     return Response.json({ detail: "Not found." }, { status: 404 });
   }
   const authorization = gatewayAuthorization(request);
