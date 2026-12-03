@@ -5,12 +5,16 @@ from __future__ import annotations
 from typing import Any
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException, Security
+from fastapi import APIRouter, HTTPException, Response, Security
 
 from studio_assets import decode_data_url, fill_images, logo_prompt
 from studio_build import BuildFailed, build_site, validate_intake
+from studio_render import render_site
 from studio_core import studio_entitled
 from studio_crawl import crawl_site
+
+CONTENT_TYPES = {"html": "text/html; charset=utf-8", "css": "text/css; charset=utf-8",
+                 "xml": "application/xml; charset=utf-8", "txt": "text/plain; charset=utf-8"}
 
 
 def create_router(get_principal, bearer, supabase_request, complete_chat,
@@ -19,6 +23,7 @@ def create_router(get_principal, bearer, supabase_request, complete_chat,
     fetch_page(url) -> (status, body); resolve_host(host) -> [ip] (tests only; defaults to DNS).
     Each is optional; without it that feature is skipped."""
     router = APIRouter(prefix="/v1/studio", tags=["studio"])
+
 
     async def require_studio(credentials) -> dict[str, Any]:
         value = await get_principal(credentials)
@@ -160,7 +165,30 @@ def create_router(get_principal, bearer, supabase_request, complete_chat,
             raise
         await supabase_request("studio_projects", method="PATCH", params={"id": f"eq.{project_id}"},
                                payload={"status": "ready", "spec": spec})
-        return {"status": "ready", "attempts": attempts, "pages": sorted(f for f in files if f.endswith(".html"))}
+        return {"status": "ready", "attempts": attempts,
+                "pages": sorted(f for f in files if f.endswith(".html"))}
+
+    @router.get("/projects/{project_id}/site/{filename}")
+    async def site_file(project_id: str, filename: str, credentials=Security(bearer)):
+        """Serve one page of a built site, rendered from its saved spec.
+
+        The spec is the source of truth and the renderer is deterministic, so this is always what
+        the latest build produced; nothing is copied anywhere that could fall out of step.
+        """
+        value = await require_studio(credentials)
+        project = await load_project(project_id, value)
+        spec = project.get("spec")
+        if not spec:
+            raise HTTPException(404, "This site has not been built yet.")
+        try:
+            files = render_site(spec)
+        except ValueError as error:
+            raise HTTPException(409, "This site needs building again.") from error
+        body = files.get(filename)
+        if body is None:
+            raise HTTPException(404, "That page is not part of this site.")
+        return Response(content=body, media_type=CONTENT_TYPES.get(
+            filename.rsplit(".", 1)[-1], "text/plain; charset=utf-8"))
 
     @router.get("/projects")
     async def list_projects(credentials=Security(bearer)):

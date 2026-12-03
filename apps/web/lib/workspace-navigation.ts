@@ -18,7 +18,7 @@ export const workspaceTools = [
   { id: "design", label: "Design Studio", path: "/workspace/platforms/design" },
   { id: "bee", label: "LiveAskew / Bee", path: "/workspace/platforms/bee" },
   { id: "files", label: "Docs & Sheets", path: "/workspace/files" },
-  { id: "websites", label: "Websites", path: "/websites" },
+  { id: "websites", label: "Website studio", path: "/workspace/studio" },
   { id: "build", label: "Super Coder", path: "/", canvas: "build" },
   { id: "code", label: "Code", path: "/", canvas: "code" },
   { id: "brand", label: "Brand files", path: "/workspace/brand" },
