@@ -12,6 +12,7 @@ from typing import Any, Literal
 from uuid import UUID, uuid4
 
 import httpx
+from urllib.parse import urlparse
 import litellm
 import yaml
 from dotenv import load_dotenv
@@ -21,6 +22,8 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 from starlette.responses import Response, StreamingResponse
 from agent_runs import create_router as agent_router, run_worker
+from studio import create_router as studio_router
+from studio_assets import store_public_asset
 from model_routing import request_groups, image_provider, POLICY
 from background import FreeQuota, ResponseCache, run_groups
 import voice
@@ -731,6 +734,49 @@ async def create_transcription(
 
 # Existing authentication and database helpers remain authoritative for task access.
 app.include_router(agent_router(get_authenticated_principal, bearer_scheme, supabase_request))
+async def studio_complete_chat(credentials, messages):
+    """Studio model calls go through the same chat endpoint, so credits are checked and billed normally."""
+    response = await create_chat_completion(
+        ChatCompletionRequest(model="veltra-logic", messages=messages, temperature=0.2, max_tokens=12000),
+        credentials,
+    )
+    return response["choices"][0]["message"]["content"]
+
+
+async def studio_generate_image(credentials, prompt):
+    """Studio images use the same image endpoint, so credits are reserved and settled the same way."""
+    result = await generate_image(ImageGenerationRequest(prompt=prompt), credentials)
+    return result["image"]
+
+
+async def studio_store_asset(path, data, content_type):
+    async with httpx.AsyncClient(timeout=30) as client:
+        return await store_public_asset(client, os.environ["SUPABASE_URL"],
+                                        os.environ["SUPABASE_SERVICE_ROLE_KEY"], path, data, content_type)
+
+
+async def studio_fetch_page(url, addresses):
+    """Fetch one page by connecting to the address crawl_site already validated.
+
+    The name is sent as the Host header and TLS server name, so the certificate is still checked
+    for the real host, and a DNS change between the check and the fetch cannot redirect the request.
+    Redirects are not followed here; crawl_site validates each hop itself.
+    """
+    parsed = urlparse(url)
+    ip = addresses[0]
+    host_for_url = f"[{ip}]" if ":" in ip else ip
+    target = f"https://{host_for_url}{parsed.path or '/'}" + (f"?{parsed.query}" if parsed.query else "")
+    async with httpx.AsyncClient(timeout=10, follow_redirects=False,
+                                 headers={"User-Agent": "OnixusStudio/1.0", "Host": parsed.hostname}) as client:
+        response = await client.get(target, extensions={"sni_hostname": parsed.hostname})
+    if response.status_code in (301, 302, 303, 307, 308):
+        return response.status_code, response.headers.get("location", "")
+    return response.status_code, response.content[:1_000_000].decode("utf-8", errors="replace")
+
+
+app.include_router(studio_router(get_authenticated_principal, bearer_scheme, supabase_request, studio_complete_chat,
+                                 generate_image=studio_generate_image, store_asset=studio_store_asset,
+                                 fetch_page=studio_fetch_page))
 
 # Mail uses its existing account capability; no client provider keys or expiring sessions.
 from mail_billing import create_router as mail_billing_router
