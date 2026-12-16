@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
 import { browserSupabase } from "@/lib/supabase";
+import { onixusSignInUrl } from "@/lib/onixus-signin";
 
 export default function AuthGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -21,7 +22,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  // Workspace clients sign in to the Workspace Supabase project directly.
+  // Workspace client identity is owned by the Onixus client portal.
 
   useEffect(() => {
     const recoveryPending = window.location.hash.includes("type=recovery") || sessionStorage.getItem("veltra-password-recovery") === "1";
@@ -34,16 +35,24 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     }
     let active = true, sessionRevision = 0;
     const initialRevision = sessionRevision;
+    const sessionCheckTimer = window.setTimeout(() => {
+      if (active && initialRevision === sessionRevision) {
+        setError("We couldn’t check your Workspace session. Continue with your Onixus account to sign in.");
+        setReady(true);
+      }
+    }, 8000);
     if (!publicPage) void fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "" } })
       .then(response => response.ok ? response.json() : null)
       .then(settings => { if (active) setGoogleEnabled(settings?.external?.google === true); })
       .catch(() => {});
     void supabase.auth.getSession().then(({ data, error }) => {
+      window.clearTimeout(sessionCheckTimer);
       if (!active || initialRevision !== sessionRevision) return;
       setUserId(error ? "" : data.session?.user.id ?? "");
       if (error) setError("Your session could not be verified. Sign in again.");
       setReady(true);
     }).catch(() => {
+      window.clearTimeout(sessionCheckTimer);
       if (!active || initialRevision !== sessionRevision) return;
       setUserId("");
       setError("Your session could not be verified. Sign in again.");
@@ -51,6 +60,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
+      window.clearTimeout(sessionCheckTimer);
       sessionRevision++;
       if (event === "PASSWORD_RECOVERY") {
         sessionStorage.setItem("veltra-password-recovery", "1");
@@ -61,8 +71,13 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       setUserId(session?.user.id ?? "");
       setReady(true);
     });
-    return () => { active = false; subscription.unsubscribe(); };
+    return () => { active = false; window.clearTimeout(sessionCheckTimer); subscription.unsubscribe(); };
   }, [publicPage]);
+
+  function continueWithOnixus() {
+    setBusy(true); setError("");
+    window.location.assign(onixusSignInUrl(window.location.origin, window.sessionStorage));
+  }
 
   async function signInWithGoogle() {
     const supabase = browserSupabase(); if (!supabase) return;
@@ -115,6 +130,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   if (!ready) return <main className="auth-page"><p role="status">Opening your workspace…</p></main>;
   if (userId && !recovering) return <Fragment key={userId}>{children}</Fragment>;
   const invitedRoute = pathname === "/workspace/join";
+  const useClientPortalLogin = !invitedRoute && !recovering && !resetMode;
   const logo = "/brands/onixus-core-lockup-workspace-dark-v1.svg";
   return (
     <div className="onixus-login">
@@ -134,12 +150,13 @@ export default function AuthGate({ children }: { children: ReactNode }) {
         <div className="login-form-column">
           <form className="auth-card login-card" onSubmit={signIn}>
             <h1 id="login-title">{recovering ? "Choose a new password." : resetMode ? "Reset your password." : invitedRoute ? "Accept your invitation." : "Sign in to Onixus Workspace"}</h1>
-            <p>{recovering ? "Enter and confirm your new Onixus Workspace password." : resetMode ? "We’ll email you a link to reset your Onixus Workspace password." : invitedRoute ? "Sign in with the email address that received your Workspace invitation." : "One sign-in. We’ll open the workspace your account has access to."}</p>
-            {!recovering && !resetMode && googleEnabled && <button type="button" className="workspace-google" disabled={busy} onClick={() => void signInWithGoogle()}><span className="workspace-google-mark" aria-hidden="true">G</span>Continue with Google</button>}
-            {!recovering && !resetMode && googleEnabled && <div className="workspace-login-divider" aria-hidden="true"><span />OR<span /></div>}
-            {!recovering && <label htmlFor="login-email">Email</label>}
-            {!recovering && <input id="login-email" type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />}
-            {(!resetMode || recovering) && <>
+            <p>{recovering ? "Enter and confirm your new Onixus Workspace password." : resetMode ? "We’ll email you a link to reset your Onixus Workspace password." : invitedRoute ? "Sign in with the email address that received your Workspace invitation." : "Use the same Onixus client login. After sign-in, we’ll return you to Workspace."}</p>
+            {useClientPortalLogin && <button type="button" className="auth-primary login-submit" disabled={busy} onClick={continueWithOnixus}>{busy ? "Opening Onixus sign-in…" : "Continue with Onixus"}</button>}
+            {!recovering && !resetMode && !useClientPortalLogin && googleEnabled && <button type="button" className="workspace-google" disabled={busy} onClick={() => void signInWithGoogle()}><span className="workspace-google-mark" aria-hidden="true">G</span>Continue with Google</button>}
+            {!recovering && !resetMode && !useClientPortalLogin && googleEnabled && <div className="workspace-login-divider" aria-hidden="true"><span />OR<span /></div>}
+            {!recovering && !useClientPortalLogin && <label htmlFor="login-email">Email</label>}
+            {!recovering && !useClientPortalLogin && <input id="login-email" type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />}
+            {(!resetMode || recovering) && !useClientPortalLogin && <>
               <label htmlFor="login-password">{recovering ? "New password" : "Password"}</label>
               <div className="workspace-password-field">
                 <input id="login-password" type={showPassword ? "text" : "password"} minLength={recovering ? 8 : undefined} autoComplete={recovering ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} required />
@@ -150,10 +167,10 @@ export default function AuthGate({ children }: { children: ReactNode }) {
                 <input id="confirm-password" type={showPassword ? "text" : "password"} autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
               </>}
             </>}
-            <button type="submit" className="auth-primary login-submit" disabled={busy || !browserSupabase()}>{busy ? "Please wait…" : recovering ? "Save new password" : resetMode ? "Send reset link" : "Sign in"}</button>
+            {!useClientPortalLogin && <button type="submit" className="auth-primary login-submit" disabled={busy || !browserSupabase()}>{busy ? "Please wait…" : recovering ? "Save new password" : resetMode ? "Send reset link" : "Sign in"}</button>}
             {pathname === "/workspace/join" && process.env.NEXT_PUBLIC_CLIENT_EMAIL_SIGNIN_ENABLED === "true" && !recovering && !resetMode && <button type="button" disabled={busy} onClick={() => void invitationSignIn()}>Email me a sign-in link</button>}
             {pathname === "/workspace/join" && !recovering && !resetMode && process.env.NEXT_PUBLIC_CLIENT_EMAIL_SIGNIN_ENABLED !== "true" && <p>{googleEnabled ? "Use Continue with Google with the email your agency invited. You do not need an existing Workspace password." : "Client sign-in is not configured yet. Ask your agency to enable a verified sign-in provider."}</p>}
-            {!recovering && !resetMode && <div className="workspace-login-links"><button type="button" className="workspace-reset" disabled={busy} onClick={() => { setResetMode(true); setError(""); setNotice(""); setPassword(""); }}>Reset password</button><a href="https://www.onixus.xyz/portal">New client? Start here</a></div>}
+            {!recovering && !resetMode && <div className="workspace-login-links">{useClientPortalLogin ? <span /> : <button type="button" className="workspace-reset" disabled={busy} onClick={() => { setResetMode(true); setError(""); setNotice(""); setPassword(""); }}>Reset password</button>}<a href="https://www.onixus.xyz/portal">New client? Start here</a></div>}
             {resetMode && <button type="button" className="workspace-reset" disabled={busy} onClick={() => { setResetMode(false); setError(""); setNotice(""); setPassword(""); }}>Back to sign in</button>}
             {notice && <p role="status">{notice}</p>}
             {error && <p role="alert">{error}</p>}
