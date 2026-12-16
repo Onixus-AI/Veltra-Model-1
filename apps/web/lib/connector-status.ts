@@ -89,6 +89,13 @@ export function developerStatus(connections: unknown, provider: string): Connect
   return { state: "available" };
 }
 
+/** Cloudflare is held by Workspace itself, so it reports its own state rather than the shared list. */
+export function cloudflareStatus(raw: Raw): ConnectorStatus {
+  if (!raw || raw.configured !== true) return { state: "unavailable" };
+  if (raw.connected !== true) return { state: "available" };
+  return { state: "connected", account: text((raw.selection as Record<string, unknown> | undefined)?.name) };
+}
+
 export function shopifyStatus(raw: Raw): ConnectorStatus {
   return oauthStatus(raw, text(raw?.shop));
 }
