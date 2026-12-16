@@ -7,7 +7,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { browserSupabase } from "@/lib/supabase";
 import { onixusSignInUrl } from "@/lib/onixus-signin";
 
-export default function AuthGate({ children }: { children: ReactNode }) {
+export default function AuthGate({ children, redirectToOnixusLogin = (url) => window.location.assign(url) }: { children: ReactNode; redirectToOnixusLogin?: (url: string) => void }) {
   const pathname = usePathname();
   const publicPage = ["/book", "/eula", "/privacy", "/docs", "/support", "/revenue/paid", "/revenue/preview", "/onixus/handoff", "/design/system"].includes(pathname);
   const [googleEnabled, setGoogleEnabled] = useState(false);
@@ -81,7 +81,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
 
   function continueWithOnixus() {
     setBusy(true); setError("");
-    window.location.assign(onixusSignInUrl(window.location.origin, window.sessionStorage));
+    redirectToOnixusLogin(onixusSignInUrl(window.location.origin, window.sessionStorage));
   }
 
   // Workspace uses the client portal's actual sign-in screen so Google,
