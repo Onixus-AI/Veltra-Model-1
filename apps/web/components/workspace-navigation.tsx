@@ -37,6 +37,7 @@ import WorkspaceAppearance from "./workspace-appearance";
 import { useNavigationCounts } from "@/lib/use-navigation-counts";
 const icons = {
   overview: LayoutDashboard,
+  services: SlidersHorizontal,
   pathway: SlidersHorizontal,
   team: Users,
   chat: MessageSquare,

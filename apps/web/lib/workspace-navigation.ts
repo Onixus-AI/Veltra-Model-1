@@ -6,6 +6,7 @@ export const coreTools = ["crm", "mail", "calendar"] as const;
 export const businessOsTools = ["tms", "zee", "design", "bee", "signal"] as const;
 export const workspaceTools = [
   { id: "overview", label: "Overview", path: "/workspace" },
+  { id: "services", label: "Client services", path: "/workspace/signal", open: "client-services" },
   { id: "pathway", label: "Build & Growth", path: "/workspace/build" },
   { id: "team", label: "Business team", path: "/workspace/team" },
   { id: "chat", label: "Onyx", path: "/", view: "chat" },
@@ -15,7 +16,7 @@ export const workspaceTools = [
   { id: "calendar", label: "Calendar", path: "/", canvas: "calendar" },
   { id: "signal", label: "Signal", path: "/", canvas: "signal" },
   { id: "zee", label: "Zee AI", path: "/workspace/platforms/zee" },
-  { id: "design", label: "Design Studio", path: "/workspace/platforms/design" },
+  { id: "design", label: "Design Studio", path: "/workspace/signal", open: "design-studio" },
   { id: "bee", label: "LiveAskew / Bee", path: "/workspace/platforms/bee" },
   { id: "files", label: "Docs & Sheets", path: "/workspace/files" },
   { id: "websites", label: "Website studio", path: "/workspace/studio" },
@@ -37,6 +38,7 @@ export type CanvasTool =
 export function workspaceHref(id: WorkspaceToolId, business = "") {
   const tool = workspaceTools.find((tool) => tool.id === id)!;
   const query = new URLSearchParams();
+  if ("open" in tool) query.set("open",tool.open);
   if ("canvas" in tool) query.set("canvas", tool.canvas);
   if ("view" in tool) query.set("view", tool.view);
   if (business) query.set("workspace", business);
@@ -52,6 +54,8 @@ export function activeWorkspaceTool(
   pathname: string,
   search = "",
 ): WorkspaceToolId | null {
+  if(pathname==="/workspace/signal"){const open=new URLSearchParams(search).get("open");return open==="client-services"?"services":open==="design-studio"?"design":"signal";}
+  if(pathname==="/workspace/platforms/design")return "design";
   if (pathname === "/workspace/growth") return "pathway";
   if (pathname === "/crm") return "crm";
   if (pathname === "/") {
@@ -82,6 +86,7 @@ export const defaultWorkspacePreferences: WorkspacePreferences = {
   name: "My workspace",
   tools: [
     "overview",
+    "services",
     "pathway",
     "team",
     "chat",
