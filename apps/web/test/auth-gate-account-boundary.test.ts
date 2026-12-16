@@ -58,19 +58,11 @@ test('a stalled Workspace session check eventually offers the shared Onixus logi
  assert.ok([...host.querySelectorAll('button')].some(button=>button.textContent?.includes('Continue with Onixus')));
  assert.equal(host.textContent?.includes('Opening your workspace'),false);
 });
-test('the Workspace sign-in uses the shared Onixus client login and keeps the Radiant team-login link',async t=>{
+test('the Workspace sign-in automatically opens the shared Onixus client login',async t=>{
  const {client,host,root}=setup(t);
  t.mock.method(client.auth,'getSession',async()=>({data:{session:null},error:null}));
  t.mock.method(client.auth,'onAuthStateChange',()=>({data:{subscription:{unsubscribe(){}}}}));
  await act(async()=>root.render(createElement(PathnameContext.Provider,{value:'/workspace'},createElement(AuthGate,null,createElement('p',null,'Private tool')))));
- assert.match(host.textContent??'',/Sign in to Onixus Workspace/);
- assert.match(host.textContent??'',/Use the same Onixus client login\. After sign-in, we’ll return you to Workspace\./);
- assert.equal((host.querySelector('a[href="https://www.onixus.xyz/team/login"]') as HTMLAnchorElement|null)?.getAttribute('href'),'https://www.onixus.xyz/team/login');
- assert.ok([...host.querySelectorAll('button')].some(button=>button.textContent?.includes('Continue with Onixus')));
- assert.equal([...host.querySelectorAll('button')].some(button=>button.textContent?.includes('Continue with Google')),false);
- assert.equal(host.querySelector('input[type="email"]'),null);
- assert.equal(host.querySelector('input[type="password"]'),null);
- assert.ok(host.querySelector('a[href="https://www.onixus.xyz/portal"]'));
- assert.equal(host.textContent?.includes('Sign in here'),true);
- assert.equal(host.textContent?.includes('Onixus team or invited team member?'),false);
+ assert.match(window.sessionStorage.getItem('onixus-signin-state')??'',/^[0-9a-f-]{36}$/i,'opening the central login creates a one-time state for the secure return');
+ assert.equal(host.textContent?.includes('Private tool'),false);
 });
