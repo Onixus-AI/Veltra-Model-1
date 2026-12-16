@@ -13,6 +13,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   const [googleEnabled, setGoogleEnabled] = useState(false);
   const [ready, setReady] = useState(false);
   const [userId, setUserId] = useState("");
+  const [openClientLogin, setOpenClientLogin] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -38,6 +39,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     const sessionCheckTimer = window.setTimeout(() => {
       if (active && initialRevision === sessionRevision) {
         setError("We couldn’t check your Workspace session. Continue with your Onixus account to sign in.");
+        setOpenClientLogin(true);
         setReady(true);
       }
     }, 8000);
@@ -49,12 +51,14 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       window.clearTimeout(sessionCheckTimer);
       if (!active || initialRevision !== sessionRevision) return;
       setUserId(error ? "" : data.session?.user.id ?? "");
+      setOpenClientLogin(!error && !data.session && !recoveryPending);
       if (error) setError("Your session could not be verified. Sign in again.");
       setReady(true);
     }).catch(() => {
       window.clearTimeout(sessionCheckTimer);
       if (!active || initialRevision !== sessionRevision) return;
       setUserId("");
+      setOpenClientLogin(false);
       setError("Your session could not be verified. Sign in again.");
       setReady(true);
     });
@@ -69,6 +73,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
         setError("");
       }
       setUserId(session?.user.id ?? "");
+      setOpenClientLogin(!session && event === "SIGNED_OUT");
       setReady(true);
     });
     return () => { active = false; window.clearTimeout(sessionCheckTimer); subscription.unsubscribe(); };
@@ -78,6 +83,14 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     setBusy(true); setError("");
     window.location.assign(onixusSignInUrl(window.location.origin, window.sessionStorage));
   }
+
+  // Workspace uses the client portal's actual sign-in screen so Google,
+  // email/password, reset, and account routing all use the same identity.
+  // The portal returns here through the one-time, origin-checked handoff.
+  useEffect(() => {
+    if (!ready || !openClientLogin || userId || publicPage || pathname === "/workspace/join" || recovering || resetMode || !browserSupabase()) return;
+    continueWithOnixus();
+  }, [ready, openClientLogin, userId, publicPage, pathname, recovering, resetMode]);
 
   async function signInWithGoogle() {
     const supabase = browserSupabase(); if (!supabase) return;
