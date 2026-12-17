@@ -610,3 +610,57 @@ body {
 .pill-tab[aria-selected='true'],.pill-tab[aria-current='page']{background:#6ff4fa1a;border-color:#6ff4fa4d;color:#6ff4fa}
 .pill-tab:focus-visible{outline:2px solid #6ff4fa;outline-offset:2px}
 .pill-tabs-count{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:9999px;border:1px solid #f177964d;color:#f17796;font-size:11px;font-weight:600}
+
+/* Onyx Chat: Gemini-inspired atmosphere and roominess, kept in Onixus's
+   dark palette. Additive only — no rule here removes or restructures the
+   base chat/sidebar/composer behavior in app/globals.css, workspace.css
+   or spatial-workspace.css, it only restyles the surface. Targets the
+   exact compound class on <main> (unified-workspace + spatial-workspace)
+   so these win the cascade without !important. */
+
+/* Whole-shell ambient glow in place of flat black, echoing Gemini's soft
+   radial wash but dark: a faint violet/cyan bloom from the upper third,
+   settling into the existing near-black background. */
+.workspace.unified-workspace.spatial-workspace{
+  background:
+    radial-gradient(1100px 620px at 22% -8%,#2a1f4a3d,transparent 60%),
+    radial-gradient(900px 560px at 86% 4%,#0d3a3f33,transparent 55%),
+    var(--veltra-bg);
+}
+.workspace.unified-workspace.spatial-workspace .workspace-topbar{background:transparent;border-bottom-color:#ffffff12;backdrop-filter:blur(6px)}
+.workspace.unified-workspace.spatial-workspace .chat-panel,
+.workspace.unified-workspace.spatial-workspace .canvas-column{background:transparent}
+
+/* Sidebar: roomier icon+label rows, a clearer rest state, and a softer
+   active pill — the list-of-destinations feel of Gemini's left rail. */
+.workspace.unified-workspace.spatial-workspace .workspace-sidebar{background:transparent;border-right-color:#ffffff10;gap:28px;padding-top:22px}
+.workspace.unified-workspace.spatial-workspace .workspace-sidebar nav{gap:3px}
+.workspace.unified-workspace.spatial-workspace .workspace-sidebar nav button,
+.workspace.unified-workspace.spatial-workspace .workspace-sidebar nav a{border-radius:9999px;min-height:44px;padding:11px 14px;font-size:13px;gap:14px;transition:background .15s,color .15s}
+.workspace.unified-workspace.spatial-workspace .workspace-sidebar nav[aria-label="Workspace tools"]>a:first-child{background:#ffffff14;color:#f2f2f2;border:0}
+.workspace.unified-workspace.spatial-workspace .workspace-sidebar nav button:hover,
+.workspace.unified-workspace.spatial-workspace .workspace-sidebar nav a:hover{background:#ffffff0d;color:#f2f2f2}
+.workspace.unified-workspace.spatial-workspace .workspace-sidebar nav [aria-pressed=true]{background:#6ff4fa1a!important;color:#6ff4fa!important}
+.workspace.unified-workspace.spatial-workspace .new-chat-button{border-radius:9999px}
+.workspace.unified-workspace.spatial-workspace .sidebar-footer{color:#787878}
+
+/* Landing state: a larger, more confident headline sitting in more open
+   space, the way "Where should we start?" anchors an otherwise empty page. */
+.workspace.unified-workspace.spatial-workspace .welcome{width:min(640px,calc(100% - 48px))}
+.workspace.unified-workspace.spatial-workspace .welcome h1{font-size:clamp(30px,3.6vw,40px);letter-spacing:-1.4px;font-weight:600}
+.workspace.unified-workspace.spatial-workspace .welcome-orb{width:52px;height:52px;border-radius:50%}
+.workspace.unified-workspace.spatial-workspace .suggestion-grid button{border-radius:9999px;border-color:#ffffff14;background:#ffffff08}
+.workspace.unified-workspace.spatial-workspace .suggestion-grid button:hover{border-color:#ffffff28;background:#ffffff10}
+
+/* Composer: a true floating pill, with more interior breathing room, in
+   place of the boxier rounded-rectangle — the shape Gemini's prompt bar
+   uses to read as a single, calm object rather than a form field. */
+.workspace.unified-workspace.spatial-workspace .composer-area{background:transparent}
+.workspace.unified-workspace.spatial-workspace .composer{border-radius:28px;padding:14px 18px 12px;background:#131316cc;backdrop-filter:blur(10px);border-color:#ffffff1f;box-shadow:0 12px 32px #0007}
+.workspace.unified-workspace.spatial-workspace .composer:focus-within{border-color:#6ff4fa4d;box-shadow:0 0 0 3px #6ff4fa14,0 12px 32px #0007}
+.workspace.unified-workspace.spatial-workspace .composer-tool{border-radius:9999px;width:30px;height:30px}
+.workspace.unified-workspace.spatial-workspace .send-button{border-radius:9999px}
+@media(max-width:760px){
+  .workspace.unified-workspace.spatial-workspace .welcome h1{font-size:26px}
+  .workspace.unified-workspace.spatial-workspace .composer{border-radius:22px}
+}
