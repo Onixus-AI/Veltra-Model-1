@@ -55,3 +55,74 @@
 }
 /* A quieter business desk: consistent type, clear tool hierarchy, restrained brand light. */
 .workspace.spatial-workspace .chat-toolbar{gap:10px;padding:14px 20px;border-bottom:1px solid var(--workspace-divider,#383838)}.workspace.spatial-workspace .chat-product-name{font-family:var(--veltra-heading);font-size:20px;letter-spacing:-.5px}.workspace.spatial-workspace .workspace-sidebar{background:#0c0c0c88,#000}.workspace.spatial-workspace .workspace-sidebar nav[aria-label="Workspace tools"]>a,.workspace.spatial-workspace .workspace-sidebar nav[aria-label="Workspace tools"]>button{border-radius:9px;margin-bottom:3px;min-height:40px}.workspace.spatial-workspace .workspace-sidebar nav[aria-label="Workspace tools"]>a:first-child{background:#252525;color:#83d9f2;border:1px solid #474747}.workspace.spatial-workspace .chat-panel{background:var(--veltra-bg)}.workspace.spatial-workspace .composer{border-color:#414141}.workspace.spatial-workspace .business-live-widget{margin-left:auto}.workspace.spatial-workspace .chat-toolbar .model-selector-wrap{margin-left:0}
+
+/* Keep the Onyx conversation surface flat black and give its controls room to fit. */
+.workspace.spatial-workspace{--veltra-bg:#000000;--workspace-divider:#252525;background:#000000}
+.workspace.spatial-workspace .workspace-sidebar,
+.workspace.spatial-workspace .chat-panel,
+.workspace.spatial-workspace .canvas-column,
+.workspace.spatial-workspace .chat-toolbar,
+.workspace.spatial-workspace .conversation,
+.workspace.spatial-workspace .composer-area{background:#000000}
+.workspace.spatial-workspace .welcome-orb{display:none}
+.workspace.spatial-workspace .workspace-topbar{min-width:0;gap:clamp(4px,1vw,12px);padding-inline:clamp(10px,1.5vw,22px)}
+.workspace.spatial-workspace .workspace-brand{min-width:0;flex:0 1 auto}
+.workspace.spatial-workspace .workspace-brand>span{min-width:0}
+.workspace.spatial-workspace .workspace-brand strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+.workspace.spatial-workspace .workspace-preset-picker{flex:0 0 auto;gap:5px;white-space:nowrap}
+.workspace.spatial-workspace .workspace-preset-picker select{max-width:112px;min-width:0;padding-inline:8px}
+.workspace.spatial-workspace .workspace-command-trigger{flex:0 0 auto}
+.workspace.spatial-workspace .workspace-area-picker{flex:0 1 auto;min-width:0}
+.workspace.spatial-workspace .workspace-area-picker select{max-width:132px;min-width:0}
+.workspace.spatial-workspace .message.user{width:fit-content;max-width:min(88%,680px);margin-left:0;padding:0;background:transparent;border:0;box-shadow:none}
+.workspace.spatial-workspace .message.user .message-body{width:fit-content;max-width:100%;flex:0 1 auto;padding:12px 15px;background:#0b0b0b;border:1px solid #252525;border-radius:14px;box-shadow:none}
+.workspace.spatial-workspace .message.user .message-meta{justify-content:flex-start;color:#929292}
+.workspace.spatial-workspace .message.user .message-content{line-height:1.65}
+.workspace.spatial-workspace .message-list{padding-bottom:clamp(56px,9vh,104px);gap:26px}
+.workspace.spatial-workspace .conversation{scroll-padding-block-end:32px}
+.workspace.spatial-workspace .chat-response-container p{margin-block:0 1em;line-height:1.75}
+.workspace.spatial-workspace .chat-response-container p:last-child{margin-block-end:0}
+.workspace.spatial-workspace .message-actions{display:flex;align-items:center;gap:4px;margin-top:6px;opacity:0;transition:opacity .15s ease}
+.workspace.spatial-workspace .message.assistant:hover .message-actions,
+.workspace.spatial-workspace .message.assistant:focus-within .message-actions{opacity:1;pointer-events:auto}
+.workspace.spatial-workspace .message-actions{pointer-events:none}
+.workspace.spatial-workspace .message-action{display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:4px 7px;border:0;border-radius:7px;background:transparent;color:#888;font:inherit;font-size:11px;cursor:pointer}
+.workspace.spatial-workspace .message-action:hover,.workspace.spatial-workspace .message-action:focus-visible{background:#141414;color:#e5e5e5}
+.workspace.spatial-workspace .message-action:disabled{opacity:.45;cursor:default}
+.workspace.spatial-workspace .message-action:focus-visible{outline:2px solid var(--veltra-accent);outline-offset:2px}
+@media(hover:none){.workspace.spatial-workspace .message-actions{opacity:1}}
+@media(min-width:761px) and (max-width:1000px){
+ .workspace.spatial-workspace .workspace-topbar{gap:6px;padding-inline:10px}
+ .workspace.spatial-workspace .workspace-brand strong{max-width:130px}
+ .workspace.spatial-workspace .workspace-preset-picker select{max-width:100px}
+ .workspace.spatial-workspace .workspace-area-picker select{max-width:112px}
+}
+@media(max-width:760px){
+ .workspace.spatial-workspace .workspace-topbar{flex-wrap:nowrap;gap:4px;padding:0 8px}
+ .workspace.spatial-workspace .workspace-brand strong{max-width:94px;font-size:12px}
+ .workspace.spatial-workspace .workspace-preset-picker{font-size:10px}
+ .workspace.spatial-workspace .workspace-preset-picker select{font-size:11px;max-width:94px;padding-inline:6px}
+ .workspace.spatial-workspace .workspace-area-picker{display:flex;margin-left:auto}
+ .workspace.spatial-workspace .workspace-area-picker select{max-width:102px;font-size:10px;padding:6px}
+ .workspace.spatial-workspace .workspace-command-trigger{padding:7px}
+ .workspace.spatial-workspace .chat-toolbar{flex:0 0 auto;height:auto;min-height:44px;flex-wrap:wrap;justify-content:flex-start;gap:5px;padding:7px 12px}
+ .workspace.spatial-workspace .chat-product-name{flex:1 1 auto;font-size:15px}
+ .workspace.spatial-workspace .chat-toolbar .model-selector-wrap{margin-left:auto}
+ .workspace.spatial-workspace .chat-toolbar .business-live-widget{margin-left:0}
+ .workspace.spatial-workspace .message-list{padding-bottom:72px}
+}
+@media(max-width:390px){
+ .workspace.spatial-workspace .workspace-brand strong{display:none}
+ .workspace.spatial-workspace .workspace-preset-picker select{max-width:86px}
+ .workspace.spatial-workspace .workspace-area-picker select{max-width:90px}
+}
+@container veltra-chat (max-width:520px){
+ .workspace.spatial-workspace .chat-toolbar{height:auto;flex-basis:auto;min-height:48px;flex-wrap:wrap;justify-content:flex-start;gap:5px;padding:7px 12px}
+ .workspace.spatial-workspace .chat-product-name{flex:1 1 auto;font-size:15px}
+ .workspace.spatial-workspace .chat-toolbar .model-selector-wrap{margin-left:auto}
+ .workspace.spatial-workspace .chat-toolbar .business-live-widget{margin-left:0}
+ .workspace.spatial-workspace .task-center.task-center-compact{margin-inline:12px}
+ .workspace.spatial-workspace .task-center-compact>.task-center-bar{flex-wrap:wrap;row-gap:3px}
+ .workspace.spatial-workspace .task-center-compact .task-center-heading{flex:1 1 150px}
+ .workspace.spatial-workspace .task-center-compact .task-center-controls{margin-left:auto}
+}

@@ -404,7 +404,11 @@ export default function OnyxWorkspace() {
   async function copyLastAnswer() {
     const lastAnswer = [...messages].reverse().find((message) => message.role === "assistant" && message.content);
     if (!lastAnswer) return;
-    await navigator.clipboard.writeText(lastAnswer.content);
+    await copyAnswer(lastAnswer.content);
+  }
+
+  async function copyAnswer(content:string) {
+    await navigator.clipboard.writeText(content);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1600);
   }
@@ -438,14 +442,14 @@ export default function OnyxWorkspace() {
         <Link href="/" className="workspace-brand"><img src="/veltra-logo.png" alt=""/><span><strong>Onixus Workspace</strong><small>Build · Grow · Automate</small></span></Link>
         <label className="workspace-preset-picker">Preset<select aria-label="Workspace preset" disabled={sending} value={workspaceMode} onChange={event=>changeWorkspaceMode(event.target.value as WorkspaceMode)}>{workspaceModes.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
         <WorkspaceCommandMenu commands={[...workspaceTools.map(tool=>({id:tool.id,label:"Open "+tool.label,run:()=>{if(!openWorkspaceTool(tool.id))location.assign(workspaceHref(tool.id,business));}})),{id:"brain",label:"Open shared brain",run:openBrain},{id:"split",label:"Show Onyx alongside work",run:()=>selectArea("split")},{id:"navigation",label:sidebarOpen?"Collapse navigation":"Expand navigation",run:toggleSidebar}]}/>
-        <label className="workspace-area-picker"><span>View</span><select aria-label="Workspace area" value={!canvasVisible?'chat':!panelFull?'split':crmOpen?'crm':mailOpen?'mail':calendarOpen?'calendar':signalOpen?'signal':'tool'} onChange={event=>selectArea(event.target.value)}><option value="chat">Onyx</option><option value="split">Work alongside Onyx</option><option value="calendar">Calendar</option><option value="signal">Signal</option><option value="crm">CRM</option><option value="mail">Mail</option>{panelFull&&!crmOpen&&!mailOpen&&!calendarOpen&&!signalOpen&&<option value="tool">Current tool</option>}</select></label>
+        <label className="workspace-area-picker"><span>View</span><select aria-label="Workspace area" value={!canvasVisible?'chat':!panelFull?'split':crmOpen?'crm':mailOpen?'mail':calendarOpen?'calendar':signalOpen?'signal':'tool'} onChange={event=>selectArea(event.target.value)}><option value="chat">Chat</option><option value="split">Work alongside Onyx</option><option value="calendar">Calendar</option><option value="signal">Signal</option><option value="crm">CRM</option><option value="mail">Mail</option>{panelFull&&!crmOpen&&!mailOpen&&!calendarOpen&&!signalOpen&&<option value="tool">Current tool</option>}</select></label>
 
 
         <span className="workspace-repository" title={codeOpen?repository:undefined}>{codeOpen?(repository||"Code workspace"):""}</span>
 
       </header>
       <nav className="mobile-workspace-tabs" aria-label="Workspace view">
-        <button aria-pressed={mobileView === "chat"} onClick={() => setMobileView("chat")}>Onyx</button>
+        <button aria-pressed={mobileView === "chat"} onClick={() => setMobileView("chat")}>Chat</button>
         <button aria-pressed={mobileView === "canvas"} onClick={() => setMobileView("canvas")}>{signalOpen?"Signal":calendarOpen?"Calendar":businessOsOpen?"Onixus Business OS":shopifyOpen?"Shopify":tmsOpen?"Onixus TMS":buildOpen?"Super Coder":crmOpen?"CRM":codeOpen?"Code":mailOpen?"Mail":"Canvas"}</button>
       </nav>
       {accessRequest&&<TaskAccessDialog request={accessRequest} onDecision={answerAppAccess}/>}
@@ -467,7 +471,7 @@ export default function OnyxWorkspace() {
       </aside>
       {mobileNavigation&&sidebarOpen&&<button type="button" className="workspace-navigation-backdrop" aria-label="Close workspace navigation" onClick={()=>{setSidebarOpen(false);sidebarToggle.current?.focus();}}/>}
       <section inert={mobileNavigation&&sidebarOpen} id="workspace-work" tabIndex={-1} className="chat-panel">
-        <div className="chat-toolbar"><strong className="chat-product-name">Onyx</strong>{sending&&activeTaskAccess.current?.active&&<button type="button" onClick={stopTask}>End app access</button>}
+        <div className="chat-toolbar"><strong className="chat-product-name">Conversation</strong>{sending&&activeTaskAccess.current?.active&&<button type="button" onClick={stopTask}>End app access</button>}
           <button className="new-chat-button" disabled={sending} onClick={startNewChat} aria-label="New chat"><SquarePen size={16}/></button>
         <ChatSetup busy={sending||!historyLoaded} autoOpen={historyLoaded&&messages.length===0} businessReady={Boolean(cloud?.workspace_id&&!cloud.customer_id&&(!crmOpen||!crmScope||cloud.workspace_id===crmScope.workspace_id&&!crmScope.customer_id))} onContext={setSavedSetup} onMode={changeWorkspaceMode} onTool={tool=>openTool(tool,false)} onStart={prompt=>{setImageMode(false);setInput(prompt);}}/>
           <div className="model-selector-wrap">
@@ -500,7 +504,6 @@ export default function OnyxWorkspace() {
         <div className="conversation" ref={scrollRef} onScroll={event=>{const area=event.currentTarget;stickToBottom.current=area.scrollHeight-area.scrollTop-area.clientHeight<100;}}>
           {messages.length === 0 ? (
             <div className="welcome">
-              <span className="welcome-orb"><img src="/brands/onixus-chat-icon-v2.png" alt="Onyx logo" width={34} height={34}/></span>
               <h1>{codeOpen?"What are we building?":workspaceMode==="business"?"What’s next for your business?":workspaceMode==="dev"?"What are we building?":workspaceMode==="creator"?"What will you create?":"What’s on your mind?"}</h1>
               <div className="suggestion-grid">
                 {workspaceStarters[workspaceMode].map((starter,index)=><button key={starter.title} onClick={()=>{setInput(starter.prompt);if(workspaceMode==='creator'&&starter.title==='Create an image')setImageMode(true);}}><span className="suggestion-icon">{index===0?<Layers3 size={15}/>:index===1?<Zap size={15}/>:<FileText size={15}/>}</span><span><b>{starter.title}</b><small>{starter.description}</small></span><ArrowDown size={14}/></button>)}
@@ -518,7 +521,10 @@ export default function OnyxWorkspace() {
                     {message.content
                       ? <div className="message-content">{message.role==="assistant"?<ChatResponse content={message.content}/>:<ChatContent content={message.content}/>}</div>
                       : <div className="thinking-indicator" role="status"><span className="thinking-dots" aria-hidden="true"><i /><i /><i /></span><span>{sending ? (imageMode ? "Onyx is creating your image…" : "Onyx is thinking…") : "No reply received. Try sending your message again."}</span></div>}
-                    {message.content&&cloud&&<button type="button" className="message-remember" disabled={sending} onClick={()=>{setBrainSeed({content:message.content,index,revision:cloud.revision});setKnowledgeOpen(false);setBrainOpen(true);}}><Brain size={14}/>Remember</button>}
+                    {message.content&&message.role==="assistant"&&<div className="message-actions" aria-label="Message actions">
+                      <button type="button" className="message-action" title="Copy response" aria-label="Copy response" onClick={()=>void copyAnswer(message.content)}>{copied?<Check size={14}/>:<Copy size={14}/>}<span>{copied?"Copied":"Copy"}</span></button>
+                      {cloud&&<button type="button" className="message-action" title="Save to shared brain" aria-label="Save response to shared brain" disabled={sending} onClick={()=>{setBrainSeed({content:message.content,index,revision:cloud.revision});setKnowledgeOpen(false);setBrainOpen(true);}}><Brain size={14}/><span>Save to brain</span></button>}
+                    </div>}
                   </div>
                 </article>
               ))}
@@ -541,8 +547,8 @@ export default function OnyxWorkspace() {
               value={input}
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={handleInputKey}
-              placeholder={imageMode ? "Describe the image you want to create…" : "Message Onixus Workspace..."}
-              aria-label="Message Onixus Workspace"
+              placeholder={imageMode ? "Describe the image you want to create…" : "Message Onyx…"}
+              aria-label="Message Onyx"
             />
             <div className="composer-footer">
               <ChatTools workspaceMode={workspaceMode} onKnowledge={()=>setKnowledgeOpen(true)} imageMode={imageMode} onImageMode={setImageMode} disabled={sending} onApp={provider=>{if(provider==="mail"||provider==="crm"||provider==="build"||provider==="tms"||provider==="business"||provider==="shopify")openTool(provider);else{openTool("code");setCodeTool(provider);}}}/>
