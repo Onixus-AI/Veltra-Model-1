@@ -14,7 +14,7 @@ import {brainPlan,runBrain,type BrainScope} from './shared-brain';
 import {reviewedActionReceipt} from './completion-evidence';
 import {formatCrmReply} from './crm/chat-format';
 import {executeMailTool} from './mail-chat';
-import {workspaceMailItems,workspaceMailList,workspaceMailBatch,confirmWorkspaceMailBatch} from './workspace-mail-review';
+import {workspaceMailItems,workspaceMailTotal,workspaceMailList,workspaceMailBatch,confirmWorkspaceMailBatch} from './workspace-mail-review';
 import {browserEnabled,inspectBrowserPage} from './browser/inspect';
 import type {ToolOutcome} from './chat-tools';
 
@@ -59,7 +59,7 @@ export async function agentAction(o:{client:SupabaseClient;user:string;scope:Bra
   if(!scope.workspace_id||scope.customer_id)throw Error('400:Select the business conversation to review Workspace Mail.');
   if(Object.keys(args).some(k=>k!=='action')||!['list','prepare_bulk'].includes(String(args.action)))throw Error('400:Choose list or prepare_bulk.');
   const items=await workspaceMailItems(client,scope.workspace_id);
-  if(args.action==='list')return {content:JSON.stringify(workspaceMailList(items))};
+  if(args.action==='list')return {content:JSON.stringify(workspaceMailList(items,await workspaceMailTotal(client,scope.workspace_id)))};
   const batch=workspaceMailBatch(items);
   if(!batch.snapshots.length)return {content:JSON.stringify({source:'Workspace Mail → Waiting for you',ready:0,excluded:batch.review.excluded,notice:'No complete unflagged replies are ready for bulk approval. No mail was approved or sent.'})};
   const id=crypto.randomUUID(),expires_at=Date.now()+600000;

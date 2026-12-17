@@ -7,6 +7,12 @@ test('Workspace Mail list reports waiting work and excludes owner or quote-revie
  const list=workspaceMailList(items);assert.equal(list.shown,4);assert.deepEqual(list.items.map(i=>i.ready_for_bulk),[true,false,false,false]);
  const batch=workspaceMailBatch(items);assert.deepEqual(batch.review.selected.map(i=>i.id),['ready']);assert.equal(batch.review.excluded.length,3);assert.match(batch.review.notice,/does not prove sending or delivery/);
 });
+test('Workspace Mail list reports a real total instead of guessing from the 200-item cap',()=>{
+ const items=Array.from({length:200},(_,index)=>draft(`item-${index}`));
+ const capped=workspaceMailList(items,350);assert.equal(capped.shown,200);assert.equal(capped.total,350);assert.equal(capped.truncated,true);
+ const exact=workspaceMailList(items,200);assert.equal(exact.total,200);assert.equal(exact.truncated,false,'exactly 200 pending items is not truncated when the real total says so');
+ const unknown=workspaceMailList(items);assert.equal(unknown.total,null);assert.equal(unknown.truncated,true,'falls back to the old guess-from-200 heuristic when no total is available');
+});
 test('reviewed batch approves only unchanged drafts and reports per-item results',async()=>{
  const originals=[draft('changed'),draft('ready'),draft('failed')],batch=workspaceMailBatch(originals);
  const calls:string[]=[];

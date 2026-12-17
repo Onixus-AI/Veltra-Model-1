@@ -10,7 +10,14 @@ export async function workspaceMailItems(client:SupabaseClient,workspace:string)
  if(error||!Array.isArray(data))throw Error('503:Workspace Mail waiting items could not be read.');
  return data as WorkItem[];
 }
-export function workspaceMailList(items:WorkItem[]){return {source:'Workspace Mail → Waiting for you',shown:items.length,limit:200,truncated:items.length===200,items:items.map(i=>({id:i.id,headline:i.plan?.headline??i.subject,subject:i.subject,from:i.from_email,category:i.category,action:i.plan?.action,needs_owner:!!i.needs_owner,owner_reason:i.owner_reason,needs_review:!!i.plan?.needs_review,quote_check:i.plan?.quote_check,ready_for_bulk:eligible(i)}))};}
+/** The true count of pending items, uncapped — mail_items_list itself stops at 200 with no total,
+ * so this is a separate call rather than trusting items.length to mean "that's all of them." */
+export async function workspaceMailTotal(client:SupabaseClient,workspace:string):Promise<number|null>{
+ const {data,error}=await client.rpc('mail_items_count',{p_workspace:workspace,p_status:'pending'});
+ if(error||typeof data!=='number')return null;
+ return data;
+}
+export function workspaceMailList(items:WorkItem[],total?:number|null){return {source:'Workspace Mail → Waiting for you',shown:items.length,limit:200,total:total??null,truncated:total!=null?total>items.length:items.length===200,items:items.map(i=>({id:i.id,headline:i.plan?.headline??i.subject,subject:i.subject,from:i.from_email,category:i.category,action:i.plan?.action,needs_owner:!!i.needs_owner,owner_reason:i.owner_reason,needs_review:!!i.plan?.needs_review,quote_check:i.plan?.quote_check,ready_for_bulk:eligible(i)}))};}
 export function workspaceMailBatch(items:WorkItem[]){
  const ready=items.filter(eligible).slice(0,20);
  const snapshots:Snapshot[]=ready.map(i=>({id:i.id,updated_at:i.updated_at,draft:i.draft!,plan:JSON.stringify(i.plan??null),category:i.category??''}));
