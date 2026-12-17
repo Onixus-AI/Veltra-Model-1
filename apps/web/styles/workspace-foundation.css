@@ -584,4 +584,29 @@ body {
 .workspace-pathway-steps li>a{white-space:nowrap;flex-shrink:0}
 .workspace-pathway-transition{margin-top:32px}
 .workspace-pathway-transition>a{margin-top:16px}
-@media(max-width:600px){.workspace-pathway-steps li{align-items:flex-start;flex-direction:column;gap:14px}}
+.workspace-pathway-tabsrow{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;margin:20px 0}
+.workspace-pathway-progress{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--veltra-muted)}
+.workspace-pathway-progress-track{width:90px;height:4px;border-radius:9999px;background:#ffffff14;overflow:hidden}
+.workspace-pathway-progress-fill{height:100%;background:#6ff4fa;border-radius:9999px;transition:width .3s ease}
+.workspace-pathway-steps li{position:relative;padding-left:40px;border-radius:12px}
+.workspace-pathway-marker{position:absolute;left:0;top:24px;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:9999px;border:1px solid #ffffff33;font-size:12px;color:var(--veltra-muted)}
+.workspace-pathway-steps li[data-status="complete"]{background:#111111}
+.workspace-pathway-steps li[data-status="complete"] .workspace-pathway-marker{background:#6ff4fa;border-color:#6ff4fa;color:#0a0a0a}
+.workspace-pathway-steps li[data-status="complete"] h2{color:var(--veltra-muted)}
+.workspace-pathway-steps li[data-status="current"]{background:#161616;border-color:#6ff4fa4d}
+.workspace-pathway-steps li[data-status="current"] .workspace-pathway-marker{border-color:#6ff4fa;box-shadow:inset 0 0 0 4px #0f0f0f,inset 0 0 0 6px #6ff4fa}
+.workspace-pathway-steps li[data-status="current"]>a{border-color:#6ff4fa;background:#6ff4fa;color:#0a0a0a;font-weight:600}
+.workspace-pathway-next{margin-left:10px;padding:2px 8px;border-radius:9999px;background:#6ff4fa1a;border:1px solid #6ff4fa4d;color:#6ff4fa;font-size:10px;font-style:normal;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+@media(max-width:600px){.workspace-pathway-steps li{align-items:flex-start;flex-direction:column;gap:14px}.workspace-pathway-tabsrow{flex-direction:column;align-items:flex-start}}
+
+/* Shared pill/tab switcher (components/pill-tabs.tsx). One treatment used
+   everywhere a tab, view switcher or category filter is needed, replacing
+   the earlier plain-link and onixus-design pill treatments that used to
+   disagree on the same component. */
+.pill-tabs{display:flex;align-items:center;gap:4px;padding:4px;width:fit-content;max-width:100%;background:#0f0f0f;border:1px solid #ffffff1a;border-radius:9999px;overflow-x:auto;scrollbar-width:none}
+.pill-tabs::-webkit-scrollbar{display:none}
+.pill-tab{display:inline-flex;align-items:center;gap:8px;flex-shrink:0;padding:6px 16px;border-radius:9999px;border:1px solid transparent;background:transparent;color:#a8a8a8;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;text-decoration:none}
+.pill-tab:hover{background:#ffffff0d;color:#f2f2f2}
+.pill-tab[aria-selected='true'],.pill-tab[aria-current='page']{background:#6ff4fa1a;border-color:#6ff4fa4d;color:#6ff4fa}
+.pill-tab:focus-visible{outline:2px solid #6ff4fa;outline-offset:2px}
+.pill-tabs-count{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:9999px;border:1px solid #f177964d;color:#f17796;font-size:11px;font-weight:600}
