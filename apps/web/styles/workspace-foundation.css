@@ -508,8 +508,8 @@ body {
   font-size: 12px;
 }
 .workspace.spatial-workspace .message.user {
-  background: var(--veltra-tint);
-  border-color: var(--veltra-line);
+  background: transparent;
+  border: 0;
   box-shadow: none;
 }
 .workspace.spatial-workspace .welcome h1,
