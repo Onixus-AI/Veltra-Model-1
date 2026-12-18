@@ -6,7 +6,7 @@ export type ConnectorState = "checking" | "connected" | "available" | "setup" | 
 export type ConnectorGroup = "Email & calendar" | "Files" | "Build & deploy" | "Research" | "Business";
 export type ConnectorId =
   | "gmail" | "mail" | "calendar" | "drive" | "github" | "vercel" | "supabase" | "n8n" | "cloudflare"
-  | "firecrawl" | "crm" | "shopify" | "signal" | "bee" | "zee";
+  | "firecrawl" | "crm" | "shopify" | "signal" | "bee" | "zee" | "upwork";
 
 export type Connector = {
   id: ConnectorId;
@@ -34,6 +34,7 @@ export const CONNECTORS: Connector[] = [
   { id: "signal", name: "Signal", logo: "Signal", group: "Business", description: "Your linked marketing business inside Workspace." },
   { id: "zee", name: "Zee AI", logo: "Zee AI", group: "Business", description: "Event planning: Onyx reads your Zee events, tasks, vendors and budgets." },
   { id: "bee", name: "LiveAskew / Bee", logo: "LiveAskew / Bee", group: "Business", description: "Your stylist, saved looks and Honey calendar." },
+  { id: "upwork", name: "Upwork", logo: "Upwork", group: "Business", description: "Your Upwork account: jobs, proposals and messages beside Chat." },
 ];
 
 export const GROUP_ORDER: ConnectorGroup[] = ["Email & calendar", "Files", "Build & deploy", "Research", "Business"];
@@ -98,6 +99,13 @@ export function cloudflareStatus(raw: Raw): ConnectorStatus {
 
 export function shopifyStatus(raw: Raw): ConnectorStatus {
   return oauthStatus(raw, text(raw?.shop));
+}
+
+/** Upwork is held by Workspace itself, same shape as Cloudflare: its own configured/connected flags. */
+export function upworkStatus(raw: Raw): ConnectorStatus {
+  if (!raw || raw.configured !== true) return { state: "unavailable" };
+  if (raw.connected !== true) return { state: "available" };
+  return { state: "connected", account: text((raw.account as Record<string, unknown> | undefined)?.name) };
 }
 
 export function crmStatus(raw: Raw): ConnectorStatus {
