@@ -10,7 +10,7 @@ import { crmConnection, setCrmConnection } from "@/lib/crm-connection";
 import { useWorkspaceBusiness } from "@/lib/workspace-business";
 import { workspaceHref } from "@/lib/workspace-navigation";
 import {
-  CONNECTORS, GROUP_ORDER, cloudflareStatus, crmStatus, developerStatus, gmailStatus, onyxMailStatus, googleStatus, includedStatus,
+  CONNECTORS, GROUP_ORDER, cloudflareStatus, crmStatus, developerStatus, freelancerStatus, gmailStatus, onyxMailStatus, googleStatus, includedStatus,
   shopifyStatus, signalStatus, upworkStatus, zeeStatus, summarize, type Connector, type ConnectorId, type ConnectorStatus,
 } from "@/lib/connector-status";
 
@@ -44,7 +44,7 @@ export default function ConnectionsHub() {
 
   const refresh = useCallback(async () => {
     setStatuses({});
-    const [mail, onyxMail, drive, calendar, dev, included, crm, shopify, signal, bee, zee, cloudflare, upwork] = await Promise.all([
+    const [mail, onyxMail, drive, calendar, dev, included, crm, shopify, signal, bee, zee, cloudflare, upwork, freelancer] = await Promise.all([
       settle(() => getJson("/api/mail/link")),
       settle(() => getJson("/api/mail/onyx-link")),
       settle(() => getJson("/api/google/status")),
@@ -58,11 +58,12 @@ export default function ConnectionsHub() {
       settle(() => getJson("/api/zee/status?workspace=" + encodeURIComponent(business))),
       settle(() => getJson("/api/cloudflare")),
       settle(() => getJson("/api/upwork")),
+      settle(() => getJson("/api/freelancer")),
     ]);
     const next: Statuses = {
       gmail: gmailStatus(mail), mail: onyxMailStatus(onyxMail), drive: googleStatus(drive), calendar: googleStatus(calendar),
       firecrawl: includedStatus(included, "firecrawl"), crm: crmStatus(crm), shopify: shopifyStatus(shopify),
-      signal: signalStatus(signal, business), zee: zeeStatus(zee), cloudflare: cloudflareStatus(cloudflare), upwork: upworkStatus(upwork), bee: bee && typeof bee.connected === "boolean" ? { state: bee.connected ? "connected" : "available" } : { state: "unavailable" },
+      signal: signalStatus(signal, business), zee: zeeStatus(zee), cloudflare: cloudflareStatus(cloudflare), upwork: upworkStatus(upwork), freelancer: freelancerStatus(freelancer), bee: bee && typeof bee.connected === "boolean" ? { state: bee.connected ? "connected" : "available" } : { state: "unavailable" },
     };
     for (const p of DEV) next[p] = developerStatus(dev?.connections, p);
     setStatuses(next);
@@ -111,6 +112,7 @@ export default function ConnectionsHub() {
       }
       if (c.id === "cloudflare") return signIn("veltra-connect-cloudflare", async () => (await getJson("/api/cloudflare/start", { method: "POST" })).url);
       if (c.id === "upwork") return signIn("veltra-connect-upwork", async () => (await getJson("/api/upwork/start", { method: "POST" })).url);
+      if (c.id === "freelancer") return signIn("veltra-connect-freelancer", async () => (await getJson("/api/freelancer/start", { method: "POST" })).url);
       if (c.id === "crm") { await setCrmConnection(true); setNotice("Onixus CRM is connected."); return refresh(); }
       if (c.id === "shopify") { location.assign("/?canvas=shopify"); return; }
       if (c.id === "zee") { window.open("https://zeevents.xyz", "_blank", "noopener"); setNotice("Sign up or sign in on Zee with this same email, then choose Check again."); return; }
@@ -128,6 +130,7 @@ export default function ConnectionsHub() {
       else if (c.id === "crm") await setCrmConnection(false);
       else if (c.id === "cloudflare") await getJson("/api/cloudflare", { method: "DELETE" });
       else if (c.id === "upwork") await getJson("/api/upwork", { method: "DELETE" });
+      else if (c.id === "freelancer") await getJson("/api/freelancer", { method: "DELETE" });
       else if ((DEV as string[]).includes(c.id)) await connectionRequest(c.id, "DELETE");
       setNotice(`${c.name} disconnected. Your data in ${c.name} is untouched.`);
       await refresh();
