@@ -618,14 +618,10 @@ body {
    exact compound class on <main> (unified-workspace + spatial-workspace)
    so these win the cascade without !important. */
 
-/* Whole-shell ambient glow in place of flat black, echoing Gemini's soft
-   radial wash but dark: a faint violet/cyan bloom from the upper third,
-   settling into the existing near-black background. */
+/* Flat black shell — no gradient wash, no accent-colored bloom. Onyx reads
+   as plain text sitting directly on the background, not a tinted surface. */
 .workspace.unified-workspace.spatial-workspace{
-  background:
-    radial-gradient(1100px 620px at 22% -8%,#2a1f4a3d,transparent 60%),
-    radial-gradient(900px 560px at 86% 4%,#0d3a3f33,transparent 55%),
-    var(--veltra-bg);
+  background: var(--veltra-bg);
 }
 .workspace.unified-workspace.spatial-workspace .workspace-topbar{background:transparent;border-bottom-color:#ffffff12;backdrop-filter:blur(6px)}
 .workspace.unified-workspace.spatial-workspace .chat-panel,
