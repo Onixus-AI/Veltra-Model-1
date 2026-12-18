@@ -34,7 +34,7 @@ export async function agentScope(client:SupabaseClient,user:string,context:Agent
  return scope;
 }
 /** One authenticated execution path for model tools. The model never supplies identity, table or destination. */
-export async function agentAction(o:{client:SupabaseClient;user:string;scope:BrainScope;name:string;args:Record<string,unknown>;authorization:string;mailOrigin?:string;confirm?:{target:'crm'|'brain'|'mail'|'google'|'calendar'|'signal'|'design'|'cloudflare';id:string};app?:'chat'|'mail'|'crm';appAccess?:(apps:AccessApp[])=>Promise<void>}):Promise<ToolOutcome>{
+export async function agentAction(o:{client:SupabaseClient;user:string;scope:BrainScope;name:string;args:Record<string,unknown>;authorization:string;mailOrigin?:string;confirm?:{target:'crm'|'brain'|'mail'|'google'|'calendar'|'signal'|'design'|'cloudflare'|'shopify';id:string};app?:'chat'|'mail'|'crm';appAccess?:(apps:AccessApp[])=>Promise<void>}):Promise<ToolOutcome>{
  const {client,user,scope,args}=o,app=o.app??'chat';
  if(o.name==='web_search'&&!o.confirm){
   const query=searchQuery(args.query);if(!process.env.FIRECRAWL_API_KEY)throw Error('503:Web search is not configured.');
@@ -109,6 +109,24 @@ export async function agentAction(o:{client:SupabaseClient;user:string;scope:Bra
    const saved=await upsertCloudflareRecord(grant,zone.id,payload.record);
    await client.from('crm_conversations').update({revision:2,messages:[{role:'assistant',content:JSON.stringify({type:'cloudflare_dns_change',receipt:saved})}]}).eq('id',o.confirm.id).eq('user_id',user);
    return {content:JSON.stringify({...saved,review_id:o.confirm.id})};
+  }
+  if(o.confirm.target==='shopify'){
+   const found=await client.from('crm_conversations').select('workspace_id,customer_id,revision,messages').eq('id',o.confirm.id).eq('user_id',user).eq('title','Shopify tool review').maybeSingle();
+   if(found.error||!found.data)throw Error('404:Shopify review not found.');
+   const review=found.data;
+   if(review.revision!==0||(review.workspace_id??null)!==(scope.workspace_id??null)||(review.customer_id??null)!==(scope.customer_id??null))throw Error('409:Shopify review used or business context changed.');
+   let payload:{type?:string;ticket?:string;expires_at?:number};
+   try{payload=JSON.parse(review.messages?.[0]?.content??'{}');}catch{throw Error('409:Invalid Shopify review.');}
+   if(payload.type!=='shopify_title'||typeof payload.ticket!=='string'||!payload.ticket||!Number.isFinite(payload.expires_at)||Number(payload.expires_at)<=Date.now())throw Error('409:Shopify review expired or invalid.');
+   const claim=await client.from('crm_conversations').update({revision:1}).eq('id',o.confirm.id).eq('user_id',user).eq('revision',0).select('id').maybeSingle();
+   if(claim.error||!claim.data)throw Error('409:Shopify review already used.');
+   if(!o.mailOrigin)throw Error('503:Shopify connection is unavailable.');
+   const shopifyBase=new URL(o.mailOrigin);if(shopifyBase.protocol!=='https:')throw Error('503:Shopify connection is unavailable.');
+   const r=await fetch(shopifyBase.origin+'/chat/shopify/apply-title',{method:'POST',headers:{Authorization:o.authorization,'Content-Type':'application/json'},body:JSON.stringify({ticket:payload.ticket,confirmed:true}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+   const applied=await r.json().catch(()=>({}));
+   if(!r.ok||!applied?.product)throw Error(typeof applied?.error==='string'?applied.error:'502:Shopify could not apply this title. Check the product in Shopify before retrying.');
+   await client.from('crm_conversations').update({revision:2,messages:[{role:'assistant',content:JSON.stringify({type:'shopify_title',receipt:applied})}]}).eq('id',o.confirm.id).eq('user_id',user);
+   return {content:JSON.stringify({...applied,review_id:o.confirm.id})};
   }
   if(o.confirm.target==='mail'){
    const found=await client.from('crm_conversations').select('workspace_id,customer_id,revision,messages').eq('id',o.confirm.id).eq('user_id',user).eq('title','Workspace Mail bulk review').maybeSingle();
@@ -185,6 +203,20 @@ export async function agentAction(o:{client:SupabaseClient;user:string;scope:Bra
   const r=await fetch(base.origin+'/chat/shopify'+(args.action==='catalog'?'/catalog':''),{method:'GET',headers:{Authorization:o.authorization},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
   const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(typeof d?.error==='string'?d.error:'502:Shopify request failed.');
   return {content:JSON.stringify(d)};
+ }
+ if(o.name==='shopify_change_title'&&!o.confirm){
+  if(!o.mailOrigin)throw Error('503:Shopify connection is unavailable.');
+  const shopifyBase=new URL(o.mailOrigin);if(shopifyBase.protocol!=='https:')throw Error('503:Shopify connection is unavailable.');
+  const product_id=String(args.product_id??''),titleInput=String(args.title??'').trim();
+  if(!/^gid:\/\/shopify\/Product\/\d+$/.test(product_id))throw Error('400:Choose a product from the catalog first.');
+  if(!titleInput||titleInput.length>255)throw Error('400:Enter the new title.');
+  const r=await fetch(shopifyBase.origin+'/chat/shopify/propose-title',{method:'POST',headers:{Authorization:o.authorization,'Content-Type':'application/json'},body:JSON.stringify({id:product_id,title:titleInput}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+  const prepared=await r.json().catch(()=>({}));
+  if(!r.ok||typeof prepared?.ticket!=='string'||!prepared.ticket)throw Error(typeof prepared?.error==='string'?prepared.error:'502:Shopify returned no valid review. Nothing changed.');
+  const id=crypto.randomUUID();
+  const saved=await client.from('crm_conversations').insert({id,user_id:user,workspace_id:scope.workspace_id??null,customer_id:scope.customer_id??null,title:'Shopify tool review',revision:0,messages:[{role:'assistant',content:JSON.stringify({type:'shopify_title',ticket:prepared.ticket,expires_at:Date.now()+600000})}]}).select('id').single();
+  if(saved.error)throw Error('503:Shopify review could not be saved. Nothing changed.');
+  return {content:'Nothing changed in Shopify yet. Review the exact title before confirming.',proposal:{id,summary:JSON.stringify({shop:prepared.shop,before:prepared.before,after:prepared.after},null,2),agent_review:{target:'shopify' as const,id}}};
  }
  if(o.name==='cloudflare_dns'){
   if(!['status','list_records'].includes(String(args.action)))throw Error('400:Choose status or list_records.');

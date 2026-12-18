@@ -9,6 +9,7 @@ export function appsForTool(name:string,args:Record<string,unknown>={},confirm?:
  if(name==='zee_events')return ['zee'];
  if(confirm?.target==='google'||confirm?.target==='calendar')return [confirm.target];
  if(confirm?.target==='cloudflare')return ['cloudflare'];
+ if(confirm?.target==='shopify')return ['shopify'];
  if(name.startsWith('brand_'))return ['brand'];
  if(name.startsWith('google_'))return ['google'];if(name.startsWith('calendar_'))return ['calendar'];
  if(confirm?.target)return confirm.target==='mail'?['mail']:confirm.target==='brain'?['brain']:['crm'];

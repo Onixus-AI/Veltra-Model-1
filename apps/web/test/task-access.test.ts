@@ -13,6 +13,7 @@ test('task access fails closed on denial, expiry, completion, missing grants and
  assert.deepEqual(appsForTool('mail_search'),['mail']);assert.deepEqual(appsForTool('crm_read',{action:'outreach'}),['crm','mail']);assert.deepEqual(appsForTool('github_read_file'),['github']);assert.deepEqual(appsForTool('confirm',{}, {target:'crm'}),['crm']);
  assert.deepEqual(appsForTool('shopify_store'),['shopify']);assert.deepEqual(appsForTool('cloudflare_dns'),['cloudflare']);
  assert.deepEqual(appsForTool('cloudflare_change'),['cloudflare']);assert.deepEqual(appsForTool('confirm',{},{target:'cloudflare'}),['cloudflare']);
+ assert.deepEqual(appsForTool('shopify_change_title'),['shopify']);assert.deepEqual(appsForTool('confirm',{},{target:'shopify'}),['shopify']);
 });
 test('Allow runs Mail only for its task; Deny never reaches the provider and completion closes access',async t=>{
  const previous=(globalThis as any).window;(globalThis as any).window={sessionStorage:{getItem:()=> 'fixture-user'}};
