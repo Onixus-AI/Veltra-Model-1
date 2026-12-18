@@ -11,6 +11,7 @@ import {AGENT_TOOLS} from './agent-tool-catalog';
 import {checkedFiles} from './build-artifacts';
 import type {RepositoryChangeSet,RepositoryFileReview} from './repository-changes';
 import {deviceTimeZone} from './runtime-context';
+import {NEUTRAL_TOOLS,MODE_TOOLS,modeFromMessages} from './mode-tools';
 
 /** Tools the model may call. Reads run immediately; writes wait for the user's confirmation. */
 export type ToolCall = { id: string; type: "function"; function: { name: string; arguments: string } };
@@ -36,12 +37,12 @@ const TOOL_CATALOG = [
 ] as const;
 export const CHAT_TOOLS=TOOL_CATALOG.filter(tool=>!['signal_creative','design_studio','zee_events','web_search','crm_bulk_import','business_team','mail_send','mail_trash','mail_reply','mail_archive','shopify_store','shopify_change_title','cloudflare_dns','cloudflare_change'].includes(tool.function.name));
 
-export function toolsForMessages(messages:{role:string;content?:unknown;tool_calls?:ToolCall[]}[]){
- const userText=messages.filter(m=>m.role==='user'&&typeof m.content==='string').slice(-3).map(m=>m.content).join(' ');
- const called=new Set(messages.flatMap(m=>m.tool_calls?.map(c=>c.function.name)??[]));
- const wanted=[
-  'mail_send','mail_trash','mail_reply','mail_archive',
-  'signal_creative',
+/** The optional tools every mode (including "no mode known") can pull in by keyword or by having
+ *  already been called this turn — never forced on, so a mode's own list stays meaningful. */
+function keywordOptional(userText:string,called:Set<string>):string[]{
+ return [
+  ...(/\b(?:mail|email|inbox|reply|send a message|archive|trash)\b/i.test(userText)||['mail_send','mail_trash','mail_reply','mail_archive'].some(n=>called.has(n))?['mail_send','mail_trash','mail_reply','mail_archive']:[]),
+  ...(/\b(?:signal|creative|caption|social media|ad creative)\b/i.test(userText)||called.has('signal_creative')?['signal_creative']:[]),
   ...(/\b(?:zee|events?|wedding|vendors?|venue|planning|planner|timeline|deposit)\b/i.test(userText)||called.has('zee_events')?['zee_events']:[]),
   ...(/\b(?:designs?|designing|fashion|apparel|garments?|clothing|merch|colou?rways?|tech flats?|flat sketch|inspiration|capsule|collection)\b/i.test(userText)||called.has('design_studio')?['design_studio']:[]),
   ...(/\b(?:team|report|schedule|daily|standup|meeting)\b/i.test(userText)||called.has('business_team')?['business_team']:[]),
@@ -50,15 +51,40 @@ export function toolsForMessages(messages:{role:string;content?:unknown;tool_cal
   ...(/\b(?:shopify|store|product|catalog|title)\b/i.test(userText)||called.has('shopify_store')||called.has('shopify_change_title')?['shopify_store','shopify_change_title']:[]),
   ...(/\b(?:cloudflare|dns|domain)\b/i.test(userText)||called.has('cloudflare_dns')||called.has('cloudflare_change')?['cloudflare_dns','cloudflare_change']:[]),
  ];
- if(!wanted.length)return CHAT_TOOLS;
- const selected=[...CHAT_TOOLS];
- for(const name of ['n8n_project','supabase_project','vercel_list_deployments','brand_read_text','brand_list_files','mail_find_followups']){
-  if(selected.length+wanted.length<=32)break;
-  if(userText.toLowerCase().includes(name.split('_')[0])||called.has(name))continue;
-  const i=selected.findIndex(t=>t.function.name===name);if(i>=0)selected.splice(i,1);
+}
+/** The legacy flat loader: identical to the pre-mode-aware behaviour, mail_send/trash/reply/archive
+ *  and signal_creative always included. Kept only for a turn with no mode signal (see below). */
+function keywordWanted(userText:string,called:Set<string>):string[]{
+ return ['mail_send','mail_trash','mail_reply','mail_archive','signal_creative',...keywordOptional(userText,called).filter(n=>!['mail_send','mail_trash','mail_reply','mail_archive','signal_creative'].includes(n))];
+}
+export function toolsForMessages(messages:{role:string;content?:unknown;tool_calls?:ToolCall[]}[]){
+ const userText=messages.filter(m=>m.role==='user'&&typeof m.content==='string').slice(-3).map(m=>m.content).join(' ');
+ const called=new Set(messages.flatMap(m=>m.tool_calls?.map(c=>c.function.name)??[]));
+ const mode=modeFromMessages(messages);
+ if(!mode){
+  // No Workspace-mode signal on this turn (a caller that predates mode-aware loading, or a
+  // test exercising tools directly): keep the previous flat, keyword-only behaviour exactly,
+  // rather than guess a mode.
+  const wanted=keywordWanted(userText,called);
+  if(!wanted.length)return CHAT_TOOLS;
+  const selected=[...CHAT_TOOLS];
+  for(const name of ['n8n_project','supabase_project','vercel_list_deployments','brand_read_text','brand_list_files','mail_find_followups']){
+   if(selected.length+wanted.length<=32)break;
+   if(userText.toLowerCase().includes(name.split('_')[0])||called.has(name))continue;
+   const i=selected.findIndex(t=>t.function.name===name);if(i>=0)selected.splice(i,1);
+  }
+  // Explicitly requested tools take priority over unrelated catalogue entries.
+  return [...selected.slice(0,32-wanted.length),...AGENT_TOOLS.filter(t=>wanted.includes(t.function.name))];
  }
- // Explicitly requested tools take priority over unrelated catalogue entries.
- return [...selected.slice(0,32-wanted.length),...AGENT_TOOLS.filter(t=>wanted.includes(t.function.name))];
+ // Mode known: load Neutral + this mode's own tools, plus anything the user explicitly asked
+ // about this turn or already called, even if it belongs to a different mode's group — a tool
+ // can be connected and used from any mode (see connector-status.ts); only the default chat
+ // load is mode-scoped. Order matters only if the gateway ceiling is hit: Neutral, already
+ // called and explicitly requested tools are kept first; the mode's own list is trimmed from
+ // the end if it ever runs over.
+ const names=[...new Set([...NEUTRAL_TOOLS,...called,...keywordOptional(userText,called),...MODE_TOOLS[mode]])];
+ const byName=new Map(TOOL_CATALOG.map(t=>[t.function.name,t] as const));
+ return names.map(n=>byName.get(n)).filter((t):t is typeof TOOL_CATALOG[number]=>!!t).slice(0,32);
 }
 
 export type WriteProposal = {
