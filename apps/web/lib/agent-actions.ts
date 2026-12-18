@@ -17,7 +17,7 @@ import {executeMailTool} from './mail-chat';
 import {workspaceMailItems,workspaceMailTotal,workspaceMailList,workspaceMailBatch,confirmWorkspaceMailBatch} from './workspace-mail-review';
 import {browserEnabled,inspectBrowserPage} from './browser/inspect';
 import {connectionContext as cloudflareConnectionContext,loadConnection as loadCloudflareConnection,activeGrant as cloudflareActiveGrant,chosenZone as cloudflareChosenZone} from './cloudflare-connection';
-import {cloudflareApi,cloudflareConfigured} from './cloudflare';
+import {cloudflareApi,cloudflareConfigured,checkRecord as checkCloudflareRecord,upsertRecord as upsertCloudflareRecord,type DnsRecord} from './cloudflare';
 import type {ToolOutcome} from './chat-tools';
 
 export type AgentContext={conversation_id?:string;crm_scope?:CrmScope};
@@ -34,7 +34,7 @@ export async function agentScope(client:SupabaseClient,user:string,context:Agent
  return scope;
 }
 /** One authenticated execution path for model tools. The model never supplies identity, table or destination. */
-export async function agentAction(o:{client:SupabaseClient;user:string;scope:BrainScope;name:string;args:Record<string,unknown>;authorization:string;mailOrigin?:string;confirm?:{target:'crm'|'brain'|'mail'|'google'|'calendar'|'signal'|'design';id:string};app?:'chat'|'mail'|'crm';appAccess?:(apps:AccessApp[])=>Promise<void>}):Promise<ToolOutcome>{
+export async function agentAction(o:{client:SupabaseClient;user:string;scope:BrainScope;name:string;args:Record<string,unknown>;authorization:string;mailOrigin?:string;confirm?:{target:'crm'|'brain'|'mail'|'google'|'calendar'|'signal'|'design'|'cloudflare';id:string};app?:'chat'|'mail'|'crm';appAccess?:(apps:AccessApp[])=>Promise<void>}):Promise<ToolOutcome>{
  const {client,user,scope,args}=o,app=o.app??'chat';
  if(o.name==='web_search'&&!o.confirm){
   const query=searchQuery(args.query);if(!process.env.FIRECRAWL_API_KEY)throw Error('503:Web search is not configured.');
@@ -92,6 +92,24 @@ export async function agentAction(o:{client:SupabaseClient;user:string;scope:Bra
   if(!validId(o.confirm.id))throw Error('400:Invalid action review.');
   if(o.confirm.target==='crm')return {content:JSON.stringify(reviewedActionReceipt('crm',o.confirm.id,await crm(undefined,o.confirm.id)))};
   if(o.confirm.target==='brain')return {content:JSON.stringify(reviewedActionReceipt('brain',o.confirm.id,await runBrain({client,user,scope,review_id:o.confirm.id,app})))};
+  if(o.confirm.target==='cloudflare'){
+   const found=await client.from('crm_conversations').select('workspace_id,customer_id,revision,messages').eq('id',o.confirm.id).eq('user_id',user).eq('title','Cloudflare tool review').maybeSingle();
+   if(found.error||!found.data)throw Error('404:DNS review not found.');
+   const review=found.data;
+   if(review.revision!==0||(review.workspace_id??null)!==(scope.workspace_id??null)||(review.customer_id??null)!==(scope.customer_id??null))throw Error('409:DNS review used or business context changed.');
+   let payload:{type?:string;zone?:string;record?:DnsRecord;expires_at?:number};
+   try{payload=JSON.parse(review.messages?.[0]?.content??'{}');}catch{throw Error('409:Invalid DNS review.');}
+   if(payload.type!=='cloudflare_dns_change'||!payload.record||typeof payload.zone!=='string'||!Number.isFinite(payload.expires_at)||Number(payload.expires_at)<=Date.now())throw Error('409:DNS review expired or invalid.');
+   const claim=await client.from('crm_conversations').update({revision:1}).eq('id',o.confirm.id).eq('user_id',user).eq('revision',0).select('id').maybeSingle();
+   if(claim.error||!claim.data)throw Error('409:DNS review already used.');
+   const ctx=await cloudflareConnectionContext(new Request('https://workspace.internal/agent-tool',{headers:{authorization:o.authorization}}));
+   const {grant,row}=await cloudflareActiveGrant(ctx.db,ctx.organizationId,ctx.userId);
+   const zone=cloudflareChosenZone(row);
+   if(zone.name!==payload.zone)throw Error('409:Connected domain changed since this review was created.');
+   const saved=await upsertCloudflareRecord(grant,zone.id,payload.record);
+   await client.from('crm_conversations').update({revision:2,messages:[{role:'assistant',content:JSON.stringify({type:'cloudflare_dns_change',receipt:saved})}]}).eq('id',o.confirm.id).eq('user_id',user);
+   return {content:JSON.stringify({...saved,review_id:o.confirm.id})};
+  }
   if(o.confirm.target==='mail'){
    const found=await client.from('crm_conversations').select('workspace_id,customer_id,revision,messages').eq('id',o.confirm.id).eq('user_id',user).eq('title','Workspace Mail bulk review').maybeSingle();
    if(found.error)throw Error('503:Mail review could not be read.');
@@ -179,6 +197,16 @@ export async function agentAction(o:{client:SupabaseClient;user:string;scope:Bra
   const zone=cloudflareChosenZone(row);
   const records=await cloudflareApi<Record<string,unknown>[]>(grant,`/zones/${encodeURIComponent(zone.id)}/dns_records?per_page=100`);
   return {content:JSON.stringify({zone:zone.name,records:(records??[]).map(r=>({id:r.id,name:r.name,type:r.type,content:r.content,proxied:r.proxied}))})};
+ }
+ if(o.name==='cloudflare_change'&&!o.confirm){
+  const ctx=await cloudflareConnectionContext(new Request('https://workspace.internal/agent-tool',{headers:{authorization:o.authorization}}));
+  const {row}=await cloudflareActiveGrant(ctx.db,ctx.organizationId,ctx.userId);
+  const zone=cloudflareChosenZone(row);
+  const record=checkCloudflareRecord(args,zone.name);
+  const id=crypto.randomUUID(),expires_at=Date.now()+600000;
+  const saved=await client.from('crm_conversations').insert({id,user_id:user,workspace_id:scope.workspace_id??null,customer_id:scope.customer_id??null,title:'Cloudflare tool review',revision:0,messages:[{role:'assistant',content:JSON.stringify({type:'cloudflare_dns_change',zone:zone.name,record,expires_at})}]}).select('id').single();
+  if(saved.error)throw Error('503:DNS review could not be saved. Nothing changed.');
+  return {content:'Nothing changed on the domain yet. Review the exact record before confirming.',proposal:{id,summary:JSON.stringify({zone:zone.name,record},null,2),agent_review:{target:'cloudflare' as const,id}}};
  }
  if(o.name==='mail_prepare_followups'){
   // Verify the linked mailbox now, before offering a review, without preparing any drafts.
