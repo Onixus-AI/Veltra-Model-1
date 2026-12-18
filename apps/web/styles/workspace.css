@@ -55,8 +55,8 @@
 .canvas-head-actions{flex-wrap:wrap}.panel-width-control{display:flex;align-items:center;gap:7px;font-size:10px;color:#9e9e9e}.panel-width-control input{width:75px;accent-color:#c86bff}
 .workspace.unified-workspace .workspace-topbar .workspace-brand strong{white-space:nowrap;font-size:16px}.workspace-topbar .workspace-repository:empty{display:none}
 .chat-product-name{font-size:12px;color:#c1c1c1;letter-spacing:.2px}.chat-toolbar{gap:12px}
-.workspace.unified-workspace .message{background:#0a0a0a;border:1px solid #2f2f2f;border-radius:14px;padding:18px;margin-block:14px}
-.workspace.unified-workspace .message.user{background:#1c1c1c;border-color:#454545;margin-left:24px}
+.workspace.unified-workspace .message{background:transparent!important;border:0!important;border-radius:0!important;padding:0;margin-block:14px}
+.workspace.unified-workspace .message.user{background:transparent!important;border:0!important;margin-left:24px}
 .chat-response-container{font-size:14px;line-height:1.65;overflow-wrap:anywhere}.chat-response-summary{margin:0;white-space:pre-line}
 .chat-response-details{margin-top:14px;border-top:1px solid #363636;padding-top:12px}.chat-response-details summary{cursor:pointer;font-size:12px;color:#6ff4fa;list-style-position:inside}.chat-response-details[open] summary{margin-bottom:16px}.chat-response-details pre{overflow:auto;max-width:100%}.chat-response-details table{display:block;overflow:auto;max-width:100%}
 .chat-response-details summary:focus-visible{outline:2px solid #dcb6ff;outline-offset:4px}

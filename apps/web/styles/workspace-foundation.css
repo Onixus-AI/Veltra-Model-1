@@ -508,9 +508,9 @@ body {
   font-size: 12px;
 }
 .workspace.spatial-workspace .message.user {
-  background: transparent;
-  border: 0;
-  box-shadow: none;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
 }
 .workspace.spatial-workspace .welcome h1,
 .workspace.spatial-workspace .message-body,
