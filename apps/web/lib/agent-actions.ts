@@ -16,6 +16,8 @@ import {formatCrmReply} from './crm/chat-format';
 import {executeMailTool} from './mail-chat';
 import {workspaceMailItems,workspaceMailTotal,workspaceMailList,workspaceMailBatch,confirmWorkspaceMailBatch} from './workspace-mail-review';
 import {browserEnabled,inspectBrowserPage} from './browser/inspect';
+import {connectionContext as cloudflareConnectionContext,loadConnection as loadCloudflareConnection,activeGrant as cloudflareActiveGrant,chosenZone as cloudflareChosenZone} from './cloudflare-connection';
+import {cloudflareApi,cloudflareConfigured} from './cloudflare';
 import type {ToolOutcome} from './chat-tools';
 
 export type AgentContext={conversation_id?:string;crm_scope?:CrmScope};
@@ -75,7 +77,7 @@ export async function agentAction(o:{client:SupabaseClient;user:string;scope:Bra
   }:undefined});
  };
  const mail=async(name:string,a:Record<string,unknown>)=>{if(!o.mailOrigin)throw Error('503:Mail connection is unavailable.');return executeMailTool({tool:name,arguments:a},o.authorization,o.mailOrigin);};
- if((o.name==='onyx_capabilities'||o.name==='veltra_capabilities')&&!o.confirm&&taskAccessEnabled())return {content:JSON.stringify({platform:{current_time:true,recurring_reports:{available:true,engine:'Workspace scheduler',tool:'business_team',n8n_required:false},team_status_tool:'business_team'},actions:ONYX_ACTION_CAPABILITIES, note:'This response does not inspect live connections. Existing connections and current-task permission are separate; an unobserved connection is not a disconnected one. Use each status tool to verify both. Use business_team status for saved reporting preferences, actual schedules, runtime and execution receipts; do not claim n8n is required or ask again for already saved preferences.',apps:['CRM','Mail','Shared brain','GitHub','Vercel','Supabase','n8n connection inspection (workflow creation is not exposed)','Google Drive / Docs / Sheets','Google Calendar','Private brand files','Signal creatives (task-specific catalog)'],browser:{available:browserEnabled(),reads:['public HTTPS inspection'],writes:false},writes:'Task access does not replace the existing exact-action reviews.'})};
+ if((o.name==='onyx_capabilities'||o.name==='veltra_capabilities')&&!o.confirm&&taskAccessEnabled())return {content:JSON.stringify({platform:{current_time:true,recurring_reports:{available:true,engine:'Workspace scheduler',tool:'business_team',n8n_required:false},team_status_tool:'business_team'},actions:ONYX_ACTION_CAPABILITIES, note:'This response does not inspect live connections. Existing connections and current-task permission are separate; an unobserved connection is not a disconnected one. Use each status tool to verify both. Use business_team status for saved reporting preferences, actual schedules, runtime and execution receipts; do not claim n8n is required or ask again for already saved preferences.',apps:['CRM','Mail','Shared brain','GitHub','Vercel','Supabase','n8n connection inspection (workflow creation is not exposed)','Google Drive / Docs / Sheets','Google Calendar','Private brand files','Signal creatives (task-specific catalog)','Shopify (read-only: status, catalog)','Cloudflare DNS (read-only: status, list_records)'],browser:{available:browserEnabled(),reads:['public HTTPS inspection'],writes:false},writes:'Task access does not replace the existing exact-action reviews.'})};
  if((o.name==='onyx_capabilities'||o.name==='veltra_capabilities')&&!o.confirm){
   const observations=await Promise.allSettled([
    scope.workspace_id?client.from('crm_memberships').select('role').eq('workspace_id',scope.workspace_id).eq('user_id',user).maybeSingle().then(r=>r.error?null:r.data):Promise.resolve(null),
@@ -157,6 +159,26 @@ export async function agentAction(o:{client:SupabaseClient;user:string;scope:Bra
   if(!prepared||!validId(prepared.review_id)||prepared.status!=='awaiting_review'||!Number.isFinite(prepared.expires_at))throw Error('502:Mail returned no valid action review. Nothing was sent or moved.');
   const id=crypto.randomUUID(),r=await client.from('crm_conversations').insert({id,user_id:user,workspace_id:scope.workspace_id??null,customer_id:scope.customer_id??null,title:'Mail tool review',messages:[{role:'assistant',content:JSON.stringify({type:'mail_action',identity,mail_review_id:prepared.review_id,expires_at:prepared.expires_at})}]}).select('id').single();if(r.error)throw r.error;
   return {content:'Nothing sent or moved. Review the exact Mail action.',proposal:{id,summary:JSON.stringify(prepared,null,2),agent_review:{target:'mail' as const,id}}};
+ }
+ if(o.name==='shopify_store'){
+  if(!['status','catalog'].includes(String(args.action)))throw Error('400:Choose status or catalog.');
+  if(!o.mailOrigin)throw Error('503:Shopify connection is unavailable.');
+  const base=new URL(o.mailOrigin);if(base.protocol!=='https:')throw Error('503:Shopify connection is unavailable.');
+  const r=await fetch(base.origin+'/chat/shopify'+(args.action==='catalog'?'/catalog':''),{method:'GET',headers:{Authorization:o.authorization},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(typeof d?.error==='string'?d.error:'502:Shopify request failed.');
+  return {content:JSON.stringify(d)};
+ }
+ if(o.name==='cloudflare_dns'){
+  if(!['status','list_records'].includes(String(args.action)))throw Error('400:Choose status or list_records.');
+  const ctx=await cloudflareConnectionContext(new Request('https://workspace.internal/agent-tool',{headers:{authorization:o.authorization}}));
+  if(args.action==='status'){
+   const row=await loadCloudflareConnection(ctx.db,ctx.userId);
+   return {content:JSON.stringify({provider:'cloudflare',configured:cloudflareConfigured(),connected:Boolean(row?.sealed),selection:row?.selection??{}})};
+  }
+  const {grant,row}=await cloudflareActiveGrant(ctx.db,ctx.organizationId,ctx.userId);
+  const zone=cloudflareChosenZone(row);
+  const records=await cloudflareApi<Record<string,unknown>[]>(grant,`/zones/${encodeURIComponent(zone.id)}/dns_records?per_page=100`);
+  return {content:JSON.stringify({zone:zone.name,records:(records??[]).map(r=>({id:r.id,name:r.name,type:r.type,content:r.content,proxied:r.proxied}))})};
  }
  if(o.name==='mail_prepare_followups'){
   // Verify the linked mailbox now, before offering a review, without preparing any drafts.

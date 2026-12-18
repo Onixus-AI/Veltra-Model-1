@@ -11,6 +11,7 @@ test('task access fails closed on denial, expiry, completion, missing grants and
  for(const [task,grant,expected] of [[active,null,'ask'],[active,{allowed:false},'deny'],[active,{allowed:true},'allow'],[{...active,completed_at:'now'},{allowed:true},'ended'],[{...active,expires_at:new Date(1).toISOString()},{allowed:true},'ended']] as const){const db=database(task,grant);assert.equal(await taskDecision(db as any,'owner',TASK,'mail',10000),expected);if(expected==='ended')assert.equal(db.reads.length,1);}
  await assert.rejects(()=>taskDecision(database(null,null,Error('offline')) as any,'owner',TASK,'mail'),/permissions are unavailable/);
  assert.deepEqual(appsForTool('mail_search'),['mail']);assert.deepEqual(appsForTool('crm_read',{action:'outreach'}),['crm','mail']);assert.deepEqual(appsForTool('github_read_file'),['github']);assert.deepEqual(appsForTool('confirm',{}, {target:'crm'}),['crm']);
+ assert.deepEqual(appsForTool('shopify_store'),['shopify']);assert.deepEqual(appsForTool('cloudflare_dns'),['cloudflare']);
 });
 test('Allow runs Mail only for its task; Deny never reaches the provider and completion closes access',async t=>{
  const previous=(globalThis as any).window;(globalThis as any).window={sessionStorage:{getItem:()=> 'fixture-user'}};
