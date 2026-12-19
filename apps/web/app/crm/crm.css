@@ -78,7 +78,7 @@
 .crm-shell.crm-shell-embedded .crm-sidebar{grid-column:1;grid-row:1;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;min-width:0;max-width:100%;gap:8px;padding:10px 16px;border-right:0;border-bottom:1px solid var(--veltra-line,#313131);height:auto;min-height:0}
 .crm-shell.crm-shell-embedded .crm-sidebar>.crm-brand,.crm-shell.crm-shell-embedded .crm-sidebar>.crm-workspace-label,.crm-shell.crm-shell-embedded .crm-sidebar>button{display:none}
 .crm-shell.crm-shell-embedded .crm-sidebar>select{flex:0 1 180px;min-width:120px;margin:0}
-.crm-shell.crm-shell-embedded .crm-sidebar nav{display:flex;flex:1 1 300px;min-width:0;overflow-x:auto;margin:0;padding:0;gap:4px}
+.crm-shell.crm-shell-embedded .crm-sidebar nav{display:flex;flex:1 1 300px;min-width:0;overflow-x:auto;margin:0;padding:0 16px 0 0;gap:4px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent 100%);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent 100%)}
 .crm-shell.crm-shell-embedded .crm-sidebar nav button{flex-shrink:0;min-height:44px;white-space:nowrap;width:auto}
 .crm-shell.crm-shell-embedded .crm-main{grid-column:1;grid-row:2;min-width:0;min-height:0;overflow:auto}
 

@@ -16,6 +16,7 @@ const brandAssets: Record<string, string> = {
   Canva: "canva.webp", Remotion: "remotion.png", LinkedIn: "linkedin.svg",
   Discord: "discord.svg", Telegram: "telegram.svg", Notion: "notion.svg",
   OneDrive: "onedrive.svg", SharePoint: "sharepoint.svg",
+  Upwork: "upwork.svg", Freelancer: "freelancer.svg",
 };
 const workspaceIcons = {
   Dispatcher: Truck, "Event Planning": CalendarDays, Stylist: Sparkles,

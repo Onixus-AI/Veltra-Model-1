@@ -186,15 +186,15 @@ export default function StudioPage() {
     });
   }
 
-  const input = "w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm";
-  const label = "block text-sm font-medium text-neutral-800 mb-1";
+  const input = "w-full rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-50";
+  const label = "block text-sm font-medium text-neutral-300 mb-1";
 
   return (
     <main className="mx-auto max-w-2xl space-y-8 px-4 py-10">
       <header className="space-y-4">
         <OnyxStudioButton />
-        <h1 className="text-2xl font-semibold text-neutral-900">Build your website</h1>
-        <p className="text-sm text-neutral-600">
+        <h1 className="text-2xl font-semibold text-neutral-50">Build your website</h1>
+        <p className="text-sm text-neutral-400">
           Answer these questions once. Onyx writes every page, so you won&apos;t need to prompt it page by page.
         </p>
       </header>
@@ -214,7 +214,7 @@ export default function StudioPage() {
       <section className="space-y-4">
         <h2 className="text-lg font-semibold">2. Services</h2>
         {services.map((service, index) => (
-          <div key={index} className="space-y-2 rounded-lg border border-neutral-200 p-3">
+          <div key={index} className="space-y-2 rounded-lg border border-neutral-700 p-3">
             <input className={input} placeholder="Service name" value={service.name}
               onChange={(e) => setServices(services.map((s, i) => (i === index ? { ...s, name: e.target.value } : s)))} />
             <input className={input} placeholder="What it includes" value={service.description}
@@ -253,7 +253,7 @@ export default function StudioPage() {
 
       {!project ? (
         <button type="button" disabled={!!busy} onClick={saveIntake}
-          className="rounded-lg bg-neutral-900 px-5 py-3 text-sm font-medium text-white disabled:opacity-50">
+          className="rounded-lg bg-white px-5 py-3 text-sm font-medium text-neutral-900 disabled:opacity-50">
           {busy ?? "Save and continue"}
         </button>
       ) : (
@@ -274,24 +274,24 @@ export default function StudioPage() {
 
           <h2 className="pt-4 text-lg font-semibold">5. Build</h2>
           <button type="button" disabled={!!busy} onClick={buildSite}
-            className="rounded-lg bg-neutral-900 px-5 py-3 text-sm font-medium text-white disabled:opacity-50">
+            className="rounded-lg bg-white px-5 py-3 text-sm font-medium text-neutral-900 disabled:opacity-50">
             {busy ?? "Build my website"}
           </button>
           {built && (
             <div className="space-y-3">
-              <p className="text-sm font-medium text-green-700">Your site is ready — {built.length} pages.</p>
+              <p className="text-sm font-medium text-green-400">Your site is ready — {built.length} pages.</p>
               <div className="flex flex-wrap gap-2">
                 {built.map((page) => (
                   <button type="button" key={page} disabled={!!busy} onClick={() => openPage(page)}
-                    className={`rounded-lg border px-3 py-1.5 text-sm disabled:opacity-50 ${
-                      preview?.page === page ? "border-neutral-900 bg-neutral-900 text-white" : ""}`}>
+                    className={`rounded-lg border border-neutral-700 px-3 py-1.5 text-sm disabled:opacity-50 ${
+                      preview?.page === page ? "border-white bg-white text-neutral-900" : ""}`}>
                     {page.replace(".html", "") || "home"}
                   </button>
                 ))}
               </div>
               {preview && (
                 <iframe title={`Preview of ${preview.page}`} srcDoc={preview.html} sandbox=""
-                  className="h-[600px] w-full rounded-lg border border-neutral-300 bg-white" />
+                  className="h-[600px] w-full rounded-lg border border-neutral-700 bg-white" />
               )}
             </div>
           )}
@@ -302,10 +302,10 @@ export default function StudioPage() {
         <section className="space-y-4">
           <h2 className="text-lg font-semibold">6. Point your domain at it</h2>
           {!domain.configured ? (
-            <p className="text-sm text-neutral-600">Onixus still needs to finish setting up Cloudflare.</p>
+            <p className="text-sm text-neutral-400">Onixus still needs to finish setting up Cloudflare.</p>
           ) : !domain.connected ? (
             <>
-              <p className="text-sm text-neutral-600">
+              <p className="text-sm text-neutral-400">
                 Connect your own Cloudflare account. Onixus never uses its own — your domain stays yours.
               </p>
               <button type="button" disabled={!!busy} onClick={connectDomain}
@@ -332,17 +332,17 @@ export default function StudioPage() {
             </>
           ) : (
             <>
-              <p className="text-sm text-neutral-600">Using <strong>{domain.selection.name}</strong>.</p>
+              <p className="text-sm text-neutral-400">Using <strong>{domain.selection.name}</strong>.</p>
               <label className={label}>Where your site is hosted</label>
               <input className={input} value={target} onChange={(e) => setTarget(e.target.value)} />
-              <p className="text-xs text-neutral-500">
+              <p className="text-xs text-neutral-400">
                 Vercel uses {DEFAULT_TARGET}. If you host somewhere else, paste the address they gave you.
               </p>
               <button type="button" disabled={!!busy} onClick={pointDomain}
-                className="rounded-lg bg-neutral-900 px-5 py-3 text-sm font-medium text-white disabled:opacity-50">
+                className="rounded-lg bg-white px-5 py-3 text-sm font-medium text-neutral-900 disabled:opacity-50">
                 {busy ?? `Point ${domain.selection.name} at my site`}
               </button>
-              {pointed && <p className="text-sm text-green-700">{pointed}</p>}
+              {pointed && <p className="text-sm text-green-400">{pointed}</p>}
             </>
           )}
         </section>

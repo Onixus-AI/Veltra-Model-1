@@ -86,7 +86,7 @@ async function handle(request:Request,context:Context){try{
   const {error:writeError}=await client.from(table).upsert(row,{onConflict:'workspace_id,action_key',ignoreDuplicates:true});if(writeError)throw writeError;
   const {data:receipt,error:readError}=await client.from(table).select('id').eq('workspace_id',conversation.workspace_id).eq('action_key',b.action_key).single();if(readError)throw readError;return ok({receipt_id:receipt.id,kind:b.kind,status:b.kind==='task'?'saved':'proposed'});
  }
- if(path[0]==='workspaces'&&path.length===1&&method==='GET'){const {data,error}=await client.from('crm_workspaces').select('id,name,industry');if(error)throw error;return ok({workspaces:data});}
+ if(path[0]==='workspaces'&&path.length===1&&method==='GET'){const {data,error}=await client.from('crm_workspaces').select('id,name,industry').not('name','ilike','[TEST%');if(error)throw error;return ok({workspaces:data});}
  if(path[0]==='customers'&&path.length===1&&method==='GET'){
   const w=url.searchParams.get('workspace');if(!uuid(w))throw new Error('400:Choose a workspace.');
   const {data,error}=await client.from('crm_customers').select('id,company').eq('workspace_id',w).order('company').limit(500);if(error)throw error;return ok({customers:data});
