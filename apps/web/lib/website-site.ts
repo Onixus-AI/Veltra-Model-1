@@ -102,7 +102,12 @@ export function readSiteDocument(value:unknown):SiteDocument{
  return {version:2,name:str(v.name??'My website',120,'website name'),theme:readSiteTheme(v.theme),seo:readSiteSeo(v.seo),sections};
 }
 const escape=(text:string)=>text.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
-function renderSection(section:SiteSection):string{
+/** siteId is only known once a site is published (lib/published-sites.ts); until then the
+ * contact form stays a harmless no-op. A plain HTML form POST (no script) keeps the
+ * "never emit scripts" security contract intact while still really submitting leads -
+ * see app/api/sites/lead/route.ts, which resolves the owning workspace itself from siteId
+ * rather than trusting anything the submitted form says. */
+function renderSection(section:SiteSection,siteId?:string):string{
  const headline=escape(section.headline),body=escape(section.body),id=escape(section.id);
  const cta=section.cta?`<a class="site-cta" href="${escape(section.cta.href)}">${escape(section.cta.label)}</a>`:'';
  if(section.type==='footer'){
@@ -114,7 +119,8 @@ function renderSection(section:SiteSection):string{
   return `<section class="site-${section.type}" id="${id}" data-section-type="${section.type}">${headline?`<h2 data-field="headline">${headline}</h2>`:''}<div class="site-card-grid">${cards}</div></section>`;
  }
  if(section.type==='contact'){
-  return `<section class="site-contact" id="${id}" data-section-type="contact"><h2 data-field="headline">${headline}</h2><p data-field="body">${body}</p><form onsubmit="return false" aria-label="Contact"><label>Name<input name="name" required/></label><label>Email<input name="email" type="email" required/></label><label>Message<textarea name="message" rows="4"></textarea></label><button type="submit">${cta?escape(section.cta!.label):'Send'}</button></form><p class="site-form-note">Demo form - not yet connected.</p></section>`;
+  const formAttrs=siteId?`method="post" action="/api/sites/lead?site=${escape(siteId)}"`:'onsubmit="return false"';
+  return `<section class="site-contact" id="${id}" data-section-type="contact"><h2 data-field="headline">${headline}</h2><p data-field="body">${body}</p><form ${formAttrs} aria-label="Contact"><label>Name<input name="name" required/></label><label>Email<input name="email" type="email" required/></label><label>Message<textarea name="message" rows="4"></textarea></label><button type="submit">${cta?escape(section.cta!.label):'Send'}</button></form>${siteId?'':'<p class="site-form-note">Demo form - not yet connected.</p>'}</section>`;
  }
  return `<section class="site-${section.type}" id="${id}" data-section-type="${section.type}"><${section.type==='hero'?'h1':'h2'} data-field="headline">${headline}</${section.type==='hero'?'h1':'h2'}><div><p data-field="body">${body}</p>${cta}</div></section>`;
 }
@@ -123,10 +129,10 @@ export function siteStyles(theme:SiteTheme):string{
  const headingFont=escape(theme.headingFont),bodyFont=escape(theme.bodyFont);
  return `:root{--site-bg:${bg};--site-surface:${surface};--site-primary:${primary};--site-text:${text}}.onixus-site,.onixus-site *{box-sizing:border-box}.onixus-site{color-scheme:light;margin:0;background:var(--site-bg);color:var(--site-text);font-family:"${bodyFont}",ui-sans-serif,system-ui,sans-serif;font-size:18px;line-height:1.55}.onixus-site h1,.onixus-site h2,.onixus-site h3{font-family:"${headingFont}",ui-serif,Georgia,serif}.onixus-site .site-nav{position:sticky;top:0;z-index:10;background:var(--site-surface);display:flex;align-items:center;justify-content:space-between;padding:18px max(24px,calc((100% - 1080px)/2));gap:24px;font-size:13px;border-bottom:1px solid rgba(0,0,0,.08)}.onixus-site a{color:var(--site-primary);text-decoration:none}.onixus-site a:focus-visible,.onixus-site button:focus-visible,.onixus-site input:focus-visible{outline:3px solid var(--site-primary);outline-offset:3px}.onixus-site section{padding:88px 28px;scroll-margin-top:70px}.onixus-site h1{font-size:clamp(38px,6vw,72px);font-weight:650;line-height:1.08;letter-spacing:-.03em;max-width:900px;margin:0 auto 24px}.onixus-site h2{font-size:clamp(28px,4.5vw,44px);font-weight:600;line-height:1.14;margin:0 0 24px}.onixus-site p{color:var(--site-text);opacity:.78;max-width:680px;margin:0 auto 24px;white-space:pre-line}.onixus-site .site-hero,.onixus-site .site-contact{text-align:center;padding-top:120px;padding-bottom:120px}.onixus-site .site-cta{display:inline-block;border-radius:10px;padding:13px 22px;background:var(--site-primary);color:#fff;font-weight:600;transition:opacity 300ms ease}.onixus-site .site-cta:hover{opacity:.85}.onixus-site .site-trust,.onixus-site .site-services{background:var(--site-surface);text-align:center}.onixus-site .site-card-grid{max-width:1080px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;margin:40px auto 0}.onixus-site .site-card-grid article{border-radius:18px;padding:32px 24px;background:var(--site-bg);text-align:left}.onixus-site .site-card-grid h3{font-size:18px;margin:0 0 8px}.onixus-site .site-card-grid p{margin:0;max-width:none;opacity:.75;font-size:15px}.onixus-site .site-story{max-width:1080px;margin:auto}.onixus-site .site-contact form{max-width:420px;margin:0 auto;display:grid;gap:14px;text-align:left}.onixus-site .site-contact label{display:grid;gap:6px;font-size:13px}.onixus-site .site-contact input,.onixus-site .site-contact textarea{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid rgba(0,0,0,.15)}.onixus-site .site-contact button{justify-self:start;border:0;border-radius:10px;padding:12px 22px;background:var(--site-primary);color:#fff;font-weight:600}.onixus-site .site-form-note{font-size:11px;opacity:.55}.onixus-site footer{background:var(--site-surface);padding:40px max(24px,calc((100% - 1080px)/2));font-size:12px}.onixus-site footer nav{display:flex;gap:16px;margin-top:12px}@media(max-width:650px){.onixus-site section{padding:64px 24px}.onixus-site .site-hero,.onixus-site .site-contact{padding:80px 24px}.onixus-site .site-nav{padding:16px 24px}}@media(prefers-reduced-motion:reduce){.onixus-site *{transition:none!important;animation:none!important}}`;
 }
-export function exportSite(value:unknown):string{
+export function exportSite(value:unknown,options?:{siteId?:string}):string{
  const site=readSiteDocument(value);
  const title=escape(site.seo.title||site.name),description=escape(site.seo.description);
- const sections=site.sections.map(renderSection).join('');
+ const sections=site.sections.map(section=>renderSection(section,options?.siteId)).join('');
  const contactId=escape(site.sections.find(s=>s.type==='contact')?.id??'contact');
  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>${description?`<meta name="description" content="${description}">`:''}<style>${siteStyles(site.theme)}</style></head><body class="onixus-site"><nav class="site-nav" aria-label="Main navigation"><strong>${escape(site.name)}</strong><a href="#${contactId}">Contact</a></nav><main>${sections}</main></body></html>`;
 }

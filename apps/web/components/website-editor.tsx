@@ -8,6 +8,7 @@ import WebsiteOnyx from '@/components/website-onyx';
 import WebsiteCanvas from '@/components/website-canvas';
 import WebsiteProjects from '@/components/website-projects';
 import WebsiteLaunch from '@/components/website-launch';
+import WebsitePublish from '@/components/website-publish';
 import {readWebsiteProject,serializeWebsiteProject,WEBSITE_PROJECT_LIMIT,type WebsiteProject} from '@/lib/website-project';
 import {HTML_IMPORT_LIMIT,importedHtmlPreview,readHtmlFile} from '@/lib/website-html';
 import {exportSite,readSiteDocument,starterSite,type SiteDocument} from '@/lib/website-site';
@@ -66,7 +67,7 @@ export default function WebsiteEditor(){
   <input ref={htmlInput} type="file" accept=".html,.htm,text/html" hidden onChange={e=>void importHtml(e.target.files?.[0])}/>
   <details className="website-notice"><summary>Save to Workspace or download to keep your work</summary><p>Available in all plans. AI generation uses wallet credits. Save a private project copy, then review code and deployment through your connected tools. Hosting and domains use your chosen provider.</p></details>
   {notice&&<p className="website-message" role="status">{notice}</p>}{error&&<p className="website-message" role="alert">{error}</p>}
-  <WebsiteProjects project={currentProject} onOpen={openProject} disabled={busy}/><WebsiteLaunch source={currentSource} business={business} disabled={busy}/>
+  <WebsiteProjects project={currentProject} onOpen={openProject} disabled={busy}/>{htmlSource===null&&<WebsitePublish site={site} workspaceId={business} disabled={busy}/>}<WebsiteLaunch source={currentSource} business={business} disabled={busy}/>
   <div className={`website-workbench${onyxOpen?'':' website-workbench-wide'}`}><aside id="website-onyx-panel" hidden={!onyxOpen} className="website-onyx-sidebar" aria-label="Onyx website assistant"><WebsiteOnyx source={currentSource} onResult={acceptOnyx} onBusy={setOnyxBusy}/></aside>
   <div ref={canvas} id="website-preview" tabIndex={-1} className="website-workbench-canvas">
   {htmlSource!==null?<section className="website-html-editor" aria-label="Imported HTML website"><header><h2>{htmlName}</h2><p>{interactive?'Interactive preview runs this file’s inline scripts in isolation. Workspace access, external assets, network requests, forms and popups remain blocked.':'Static preview does not run scripts or load external files. Export preserves your original HTML.'}</p>{hasScripts&&<><button disabled={onyxBusy} aria-pressed={interactive} onClick={()=>{setInteractive(value=>!value);setPreview(true);}}>{interactive?'Use static preview':'Enable interactive preview'}</button>{!interactive&&<p role="status">This file contains scripts. If the page is blank, enable interactive preview to render its app. This does not use AI credits.</p>}</>}{previousSource!==null&&<button disabled={onyxBusy} onClick={()=>{setHtmlSource(previousSource);setPreviousSource(null);setNotice('Previous HTML restored in this editor.');}}>Undo Onyx revision</button>}</header>{preview?<iframe title="Imported HTML preview" sandbox={interactive?'allow-scripts':''} referrerPolicy="no-referrer" srcDoc={htmlPreview}/>:<textarea aria-label="Website HTML source" value={htmlSource} maxLength={250000} spellCheck={false} disabled={onyxBusy} onChange={e=>setHtmlSource(e.target.value)}/>}</section>:
