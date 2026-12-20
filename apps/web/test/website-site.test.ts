@@ -44,6 +44,14 @@ test('starter site exports a responsive, self-contained, accessible document',()
  assert.ok(!html.includes('<script'));
 });
 
+test('export marks headline/body nodes with data-field for click-to-edit targeting',()=>{
+ const html=exportSite(starterSite);
+ for(const section of starterSite.sections){
+  assert.ok(html.includes(`id="${section.id}"`));
+ }
+ assert.ok((html.match(/data-field="headline"/g)??[]).length>=starterSite.sections.length-1);
+});
+
 test('legacy Puck-block saves migrate onto the new schema and still export cleanly',()=>{
  const migrated=fromLegacyWebsiteData(starterWebsite);
  assert.equal(migrated.version,2);

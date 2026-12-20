@@ -107,16 +107,16 @@ function renderSection(section:SiteSection):string{
  const cta=section.cta?`<a class="site-cta" href="${escape(section.cta.href)}">${escape(section.cta.label)}</a>`:'';
  if(section.type==='footer'){
   const links=section.links.map(l=>`<a href="${escape(l.href)}">${escape(l.label)}</a>`).join('');
-  return `<footer id="${id}"><strong>${headline}</strong><p>${body}</p><nav>${links}</nav></footer>`;
+  return `<footer id="${id}" data-section-type="footer"><strong data-field="headline">${headline}</strong><p data-field="body">${body}</p><nav>${links}</nav></footer>`;
  }
  if(section.type==='trust'||section.type==='services'){
   const cards=section.items.map(item=>`<article><h3>${escape(item.title)}</h3><p>${escape(item.body)}</p></article>`).join('');
-  return `<section class="site-${section.type}" id="${id}" data-section-type="${section.type}">${headline?`<h2>${headline}</h2>`:''}<div class="site-card-grid">${cards}</div></section>`;
+  return `<section class="site-${section.type}" id="${id}" data-section-type="${section.type}">${headline?`<h2 data-field="headline">${headline}</h2>`:''}<div class="site-card-grid">${cards}</div></section>`;
  }
  if(section.type==='contact'){
-  return `<section class="site-contact" id="${id}" data-section-type="contact"><h2>${headline}</h2><p>${body}</p><form onsubmit="return false" aria-label="Contact"><label>Name<input name="name" required/></label><label>Email<input name="email" type="email" required/></label><label>Message<textarea name="message" rows="4"></textarea></label><button type="submit">${cta?escape(section.cta!.label):'Send'}</button></form><p class="site-form-note">Demo form - not yet connected.</p></section>`;
+  return `<section class="site-contact" id="${id}" data-section-type="contact"><h2 data-field="headline">${headline}</h2><p data-field="body">${body}</p><form onsubmit="return false" aria-label="Contact"><label>Name<input name="name" required/></label><label>Email<input name="email" type="email" required/></label><label>Message<textarea name="message" rows="4"></textarea></label><button type="submit">${cta?escape(section.cta!.label):'Send'}</button></form><p class="site-form-note">Demo form - not yet connected.</p></section>`;
  }
- return `<section class="site-${section.type}" id="${id}" data-section-type="${section.type}"><${section.type==='hero'?'h1':'h2'}>${headline}</${section.type==='hero'?'h1':'h2'}><div><p>${body}</p>${cta}</div></section>`;
+ return `<section class="site-${section.type}" id="${id}" data-section-type="${section.type}"><${section.type==='hero'?'h1':'h2'} data-field="headline">${headline}</${section.type==='hero'?'h1':'h2'}><div><p data-field="body">${body}</p>${cta}</div></section>`;
 }
 export function siteStyles(theme:SiteTheme):string{
  const bg=escape(theme.bg),surface=escape(theme.surface),primary=escape(theme.primary),text=escape(theme.text);
