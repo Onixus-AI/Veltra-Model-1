@@ -1,7 +1,7 @@
 export const stages = ['new','contacted','replied','meeting','proposal','won','lost'] as const;
 export type Stage = typeof stages[number];
 export type Customer = {id:string; workspace_id:string; company:string; name:string; email:string|null; industry:string; phone?:string;website?:string;location?:string;job_title?:string;record_type?:'company'|'person'|'influencer';identity_review_required?:boolean; source:string; suppressed:boolean; created_at:string};
-export type Deal = {id:string;workspace_id:string;customer_id:string;title:string;stage:Stage;value_cents:number;currency:string;created_at:string};
+export type Deal = {id:string;workspace_id:string;customer_id:string;title:string;stage:Stage;value_cents:number;currency:string;created_at:string;stage_changed_at?:string|null};
 export type Task = {id:string;workspace_id:string;customer_id:string;title:string;due_at:string|null;status:'open'|'done';created_at:string};
 export type Memory = {id:string;workspace_id:string;customer_id:string;content:string;source:string;status:'proposed'|'approved'|'rejected';expires_at:string|null;created_at:string};
 export type Activity = {id:string;workspace_id:string;customer_id:string;kind:string;title:string;created_at:string};

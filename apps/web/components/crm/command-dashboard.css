@@ -14,13 +14,13 @@
 @media(max-width:720px){.command-grid{grid-template-columns:minmax(0,1fr)}.command-scoreboard{grid-template-columns:1fr 1fr}.command-outlook,.command-pipeline,.command-opportunities,.command-milestones,.command-tasks,.command-trend,.command-channels,.command-guidance{grid-column:1;grid-row:auto}.command-outlook{min-height:0}.command-panel{padding:16px}.command-controls h2{font-size:23px}.executive-funnel .command-track{height:38px}.command-assumptions>div{grid-template-columns:1fr 1fr}}
 
 /* Figma command center: responsive to the CRM area, including split workspace. */
-.crm-command{container-type:inline-size;--command-surface:#0d0d0d;--command-border:#313131;--command-cyan:#c86bff;--command-muted:#9f9f9f}
+.crm-command{container-type:inline-size;--command-surface:var(--veltra-panel,#0d0d0d);--command-border:var(--veltra-line,#313131);--command-cyan:var(--veltra-accent,#c86bff);--command-muted:var(--veltra-muted,#9f9f9f)}
 .command-eyebrow{display:block;color:var(--command-cyan);font-size:10px;letter-spacing:1.4px;margin-bottom:5px;font-weight:700}
 .command-controls h2{font-size:clamp(24px,3cqi,32px);line-height:1.25;letter-spacing:-1px}
 .command-controls{align-items:flex-start}.command-controls p{font-size:11px}.command-suite a{border:0;padding:4px 0;border-radius:0}.command-suite{justify-content:flex-end;gap:20px;margin-bottom:8px}
 .command-live-status{padding:10px 12px;background:var(--command-surface);border:1px solid var(--command-border);border-radius:6px;gap:9px;font-size:10px}
 .command-grid{grid-template-columns:minmax(0,1.45fr) minmax(0,.95fr) minmax(0,1fr);gap:12px;align-items:stretch}
-.command-scoreboard{grid-column:1/-1;grid-row:1;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.command-scoreboard{grid-column:1/-1;grid-row:1;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
 .command-scoreboard article{background:var(--command-surface);border:1px solid var(--command-border);border-radius:8px;min-height:106px;padding:13px 14px;gap:6px}
 .command-scoreboard article:nth-child(n){border-color:var(--command-border)}
 .command-scoreboard article>span{font-size:11px;padding-right:16px}.command-scoreboard article>svg{width:13px;height:13px;right:10px;top:14px;color:var(--command-muted)}
