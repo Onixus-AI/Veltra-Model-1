@@ -296,7 +296,7 @@ export default function MailApp({onClose, toolbar}: {onClose?: () => void; toolb
   return <section className="omail">
     <header className="omail-top">
       <button className="omail-icon" aria-label="Main menu" onClick={() => setRail(r => !r)}><Menu size={20}/></button>
-      <div className="omail-brand"><img src="/brands/onixus-mail-icon-v2.png" width={26} height={26} alt=""/><strong>Onixus Mail</strong></div>
+      {!onClose && <div className="omail-brand"><img src="/brands/onixus-mail-icon-v2.png" width={26} height={26} alt=""/><strong>Onixus Mail</strong></div>}
       <form className="omail-search" role="search" onSubmit={e => { e.preventDefault(); setLabel(null); if (["needs", "handled"].includes(folder)) setFolder("all"); setSearch(q); close(); }}>
         <Search size={18} aria-hidden/><input ref={searchBox} type="search" aria-label="Search mail" placeholder="Search mail" value={q} onChange={e => setQ(e.target.value)}/>
         {search && <button type="button" className="omail-icon" aria-label="Clear search" onClick={() => { setQ(""); setSearch(""); }}><X size={16}/></button>}
